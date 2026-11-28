@@ -1,0 +1,78 @@
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
+
+import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+export default class DynamicIslandPreferences extends ExtensionPreferences {
+    fillPreferencesWindow(window) {
+        const settings = this.getSettings();
+
+        const page = new Adw.PreferencesPage({
+            title: 'General',
+            icon_name: 'preferences-system-symbolic',
+        });
+
+        const layoutGroup = new Adw.PreferencesGroup({
+            title: 'Layout',
+            description: 'Choose how Dynamic Island sits at the top of your desktop.',
+        });
+
+        const layoutRow = new Adw.ComboRow({
+            title: 'Island style',
+            subtitle: 'Switch between a floating capsule and a top-attached notch.',
+            model: Gtk.StringList.new(['Pill', 'Notch']),
+        });
+
+        layoutRow.selected = settings.get_string('layout') === 'notch' ? 1 : 0;
+        layoutRow.connect('notify::selected', () => {
+            settings.set_string('layout', layoutRow.selected === 1 ? 'notch' : 'pill');
+        });
+        settings.connect('changed::layout', () => {
+            layoutRow.selected = settings.get_string('layout') === 'notch' ? 1 : 0;
+        });
+
+        layoutGroup.add(layoutRow);
+        page.add(layoutGroup);
+
+        const behaviorGroup = new Adw.PreferencesGroup({
+            title: 'Behavior',
+            description: 'Control how the island responds to pointer interaction.',
+        });
+
+        const hoverRow = new Adw.SwitchRow({
+            title: 'Expand on hover',
+            subtitle: 'Open the expanded view when the pointer enters the island.',
+        });
+        settings.bind('expand-on-hover', hoverRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        behaviorGroup.add(hoverRow);
+
+        const animationRow = new Adw.SwitchRow({
+            title: 'Animations',
+            subtitle: 'Animate changes between compact and expanded states.',
+        });
+        settings.bind('animations', animationRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        behaviorGroup.add(animationRow);
+        page.add(behaviorGroup);
+
+        const clockGroup = new Adw.PreferencesGroup({
+            title: 'Clock',
+            description: 'Configure the compact clock display.',
+        });
+
+        const clockRow = new Adw.SwitchRow({
+            title: 'Show clock',
+        });
+        settings.bind('show-clock', clockRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        clockGroup.add(clockRow);
+
+        const formatRow = new Adw.SwitchRow({
+            title: '24-hour format',
+        });
+        settings.bind('use-24h', formatRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        clockGroup.add(formatRow);
+        page.add(clockGroup);
+
+        window.add(page);
+    }
+}
