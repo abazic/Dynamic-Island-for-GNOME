@@ -73,7 +73,7 @@ The extension should feel like part of GNOME rather than a separate application:
 
 The project takes product inspiration from:
 
-- [abazic/dynamic-pill](https://github.com/abazic/dynamic-pill) — GNOME-oriented island interactions and activity ideas.
+- [Andbal23/dynamic-music-pill](https://github.com/Andbal23/dynamic-music-pill) — GNOME-oriented island interactions and activity ideas.
 - [FlorianButz/DynamicWin](https://github.com/FlorianButz/DynamicWin) — media, calendar, file tray, Bluetooth, and activity/view concepts.
 
 These projects are references for behavior and feature ideas. Do not copy code, assets, icons, branding, or distinctive visual implementations without checking their licenses and satisfying the applicable terms. DynamicWin's README identifies its project as CC BY-SA 4.0; any reuse must comply with that license. Prefer an independent GNOME-native implementation.
