@@ -1,10 +1,12 @@
 import Gio from 'gi://Gio';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 
 // Render MPRIS artwork as a CSS image, matching GNOME Shell's native St.Widget
 // image path. This supports remote HTTPS URLs as well as local file:// artwork.
-export class AlbumArtView extends St.Widget {
+export const AlbumArtView = GObject.registerClass(
+class AlbumArtView extends St.Widget {
     constructor({ iconSize = 56, styleClass = '' } = {}) {
         super({
             layout_manager: new Clutter.BinLayout(),
@@ -60,4 +62,4 @@ export class AlbumArtView extends St.Widget {
         this._fallback.visible = false;
         this._image.visible = true;
     }
-}
+});
