@@ -385,7 +385,7 @@ export class DynamicIsland {
         this._connectSignal(this._settings, 'changed::clock-show-seconds',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::timer-enabled',
-            () => this._updateTimer());
+            () => this._updateAppearance());
 
         this._mpris = new MprisController(state => {
             this._mediaState = state;
