@@ -380,8 +380,12 @@ export class DynamicIsland {
         card.body.visible = Boolean(body);
     }
 
-    _isWideNotch() {
-        return this._expanded && this._settings.get_string('layout') === 'notch';
+    _isWideLayout() {
+        if (!this._expanded)
+            return false;
+        if (this._settings.get_string('layout') === 'notch')
+            return true;
+        return this._settings.get_boolean('media-enabled') && Boolean(this._mediaState);
     }
 
     _updateNotification() {
@@ -389,7 +393,7 @@ export class DynamicIsland {
             return;
         const enabled = this._settings.get_boolean('notifications-enabled');
         const notification = this._notificationState;
-        const wide = this._isWideNotch();
+        const wide = this._isWideLayout();
         const show = enabled && Boolean(notification) && this._expanded;
         this._notificationLabel.visible = show && !wide;
         // Notification bodies can span lines; a card keeps each field to one.
@@ -499,7 +503,7 @@ export class DynamicIsland {
         this._seekForwardButton.visible = state.canSeek;
     }
 
-    // The notch has two columns only while there is media for the left one.
+    // Wide layouts place media on the left and date/status cards on the right.
     _updateColumns(wide, showMedia) {
         this._content.visible = !wide || showMedia;
         this._sideBox.visible = wide;
@@ -552,7 +556,7 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-no-animation');
 
         const isNotch = layout === 'notch';
-        const wide = isNotch && this._expanded;
+        const wide = this._isWideLayout();
         this._background.visible = isNotch;
         this._header.visible = !wide;
         this._mediaControls.x_align = wide ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
@@ -631,17 +635,19 @@ export class DynamicIsland {
         const layout = this._settings.get_string('layout');
         const scale = this._settings.get_int('size') / 100;
         const isNotch = layout === 'notch';
-        // Larger text widens the right column and makes the expanded notch taller.
+        // Two-column layouts need room for media and the information column.
         const fontScale = this._settings.get_int('font-size') / 100;
-        const extraWidth = isNotch ? 200 * Math.max(0, fontScale - 1) : 0;
-        const expandedWidth = (isNotch && this._twoColumns ? 560 : 360) + extraWidth;
+        const extraWidth = this._twoColumns ? 200 * Math.max(0, fontScale - 1) : 0;
+        const expandedWidth = (this._twoColumns ? 560 : 360) + extraWidth;
         const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
         const height = isNotch ? (this._expanded ? 160 : 42) : 44;
         const scaledWidth = Math.round(width * scale);
         // Keep the expanded notch tall enough for its two columns at small sizes.
-        const textHeight = isNotch && this._expanded
+        const textHeight = this._twoColumns
             ? Math.max(136, Math.round(100 * scale * fontScale + 48))
-            : 0;
+            : isNotch && this._expanded
+                ? Math.max(136, Math.round(100 * scale * fontScale + 48))
+                : 0;
         const scaledHeight = Math.max(Math.round(height * scale), textHeight);
         const x = monitor.x + Math.max(0, Math.round((monitor.width - scaledWidth) / 2));
         // Notch sticks to the screen edge; Pill is centered inside the top panel.
