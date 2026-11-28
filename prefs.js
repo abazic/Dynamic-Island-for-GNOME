@@ -35,6 +35,19 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         layoutGroup.add(layoutRow);
         page.add(layoutGroup);
 
+        const visibilityGroup = new Adw.PreferencesGroup({
+            title: 'Visibility',
+            description: 'Choose whether the island stays visible on your desktop.',
+        });
+
+        const alwaysShowRow = new Adw.SwitchRow({
+            title: 'Always show',
+            subtitle: 'Keep the Pill or Notch visible. Turn this off to hide it.',
+        });
+        settings.bind('always-show', alwaysShowRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        visibilityGroup.add(alwaysShowRow);
+        page.add(visibilityGroup);
+
         const behaviorGroup = new Adw.PreferencesGroup({
             title: 'Behavior',
             description: 'Control how the island responds to pointer interaction.',
