@@ -64,7 +64,7 @@ export class CavaVisualizer {
                 '',
                 '[smoothing]',
                 `noise_reduction = ${this._settings.get_int('audio-visualizer-smoothing')}`,
-                `monstercat = ${this._settings.get_string('audio-visualizer-model') === 'spectrum' ? 1 : 0}`,
+                `monstercat = ${['spectrum', 'wave'].includes(this._settings.get_string('audio-visualizer-model')) ? 1 : 0}`,
                 `waves = ${this._settings.get_string('audio-visualizer-model') === 'wave' ? 1 : 0}`,
                 '',
             ].join('\n');
