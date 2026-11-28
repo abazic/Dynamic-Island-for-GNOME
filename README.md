@@ -13,7 +13,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - Liquid Glass styling exposes the island as a Blur my Shell popup blur target; the Popups blur pipeline must be enabled and configured in Blur my Shell.
 - Always show, expand on hover, animations, and clock visibility / 12- or 24-hour format.
 
-The user has confirmed the appearance settings work in their GNOME Shell 51 Wayland session. This is a manual verification report, not a claim of automated test coverage.
+The user has confirmed the appearance settings work in their GNOME Shell 51 Wayland session. Media, notification, and system-status integrations have now been implemented in code but still require runtime validation on the target desktop.
 
 ## 1. Product vision
 
@@ -83,14 +83,14 @@ Features are grouped by priority. A checkbox is a development task, not a statem
 
 ### P1 — Media and desktop activity
 
-- [ ] Detect active media players through MPRIS / GNOME's supported media interfaces.
+- [x] Detect active media players through MPRIS over the session D-Bus.
 - [ ] Display album artwork, track title, artist, and player identity when available.
-- [ ] Add previous, play/pause, and next controls.
-- [ ] Add a playback progress indicator.
+- [x] Add previous, play/pause, and next controls (only when the player advertises the capability).
+- [x] Show elapsed / total playback time for tracks with duration metadata.
 - [ ] Add seek interaction when the player supports it.
 - [ ] Handle multiple media players predictably; define and document the active-player selection rule.
-- [ ] Show notification activity without duplicating or breaking GNOME's native notification behavior.
-- [ ] Show transient system activity where supported: volume, brightness, charging state, low battery, and connectivity changes.
+- [x] Preview the latest GNOME notification in the expanded island without replacing the native notification.
+- [ ] Show transient system activity where supported: volume, brightness, charging state, low battery, and connectivity changes. Battery percentage/charging state and NetworkManager connectivity are implemented; volume/brightness OSD activity remains pending.
 - [ ] Ensure activity previews do not steal focus or interrupt typing.
 
 ### P2 — Useful mini-apps and quick views
@@ -173,12 +173,13 @@ Keep responsibilities separated. Exact filenames may change as implementation ev
 
 Avoid a single giant file or a monolithic actor that handles every provider.
 
-### Current manual verification
+### Current validation status
 
 - **Environment reported by user:** GNOME Shell 51.1 on Wayland.
-- **Verified by user:** Preferences theme selection and the resulting Black, Custom color, and Liquid Glass appearance options.
-- **Automated checks:** Not reported in this verification update.
-- **Not yet verified here:** X11, other GNOME Shell versions, and behavior across multiple monitors.
+- **Manually verified by user:** Preferences theme selection and Black, Custom color, and Liquid Glass appearance options.
+- **Implemented but not yet runtime-verified:** MPRIS player discovery and transport controls, notification previews, UPower battery state, and NetworkManager connectivity.
+- **Automated checks:** Not run in this implementation update.
+- **Not yet verified:** X11, other GNOME Shell versions, album artwork, seeking, volume/brightness OSD activity, and multi-monitor behavior.
 
 ## 8. Quality, testing, and acceptance criteria
 
