@@ -35,13 +35,17 @@ export class AlbumArt {
         this._pending.add(url);
 
         const message = Soup.Message.new('GET', url);
-        if (!message)
+        if (!message) {
+            this._pending.delete(url);
             return;
+        }
         this._session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, this._cancellable, (session, result) => {
             try {
                 const bytes = session.send_and_read_finish(result);
-                if (message.get_status() !== Soup.Status.OK)
+                if (message.get_status() !== Soup.Status.OK) {
+                    this._pending.delete(url);
                     return;
+                }
                 GLib.mkdir_with_parents(this._dir, 0o700);
                 file.replace_contents_bytes_async(bytes, null, false,
                     Gio.FileCreateFlags.REPLACE_DESTINATION, this._cancellable, (target, res) => {
@@ -54,6 +58,7 @@ export class AlbumArt {
                         }
                     });
             } catch (e) {
+                this._pending.delete(url);
                 console.warn(`Dynamic Island: cannot download cover: ${e.message}`);
             }
         });
