@@ -61,11 +61,20 @@ export class MprisController {
                 this._bus, Gio.DBusProxyFlags.NONE, null,
                 name, '/org/mpris/MediaPlayer2', ROOT_IFACE, null
             );
+            const playerState = { positionBase: 0, positionAt: GLib.get_monotonic_time() };
             const id = proxy.connect('g-properties-changed', () => {
+                const cachedPosition = proxy.get_cached_property('Position');
+                if (cachedPosition) {
+                    playerState.positionBase = Number(cachedPosition.deep_unpack());
+                    playerState.positionAt = GLib.get_monotonic_time();
+                }
                 this._chooseActive();
                 this._onChanged(this.getState());
             });
-            this._players.set(name, { proxy, root, id });
+            const initialPosition = proxy.get_cached_property('Position');
+            if (initialPosition)
+                playerState.positionBase = Number(initialPosition.deep_unpack());
+            this._players.set(name, { proxy, root, id, playerState });
         } catch (e) {
             console.warn(`Dynamic Island: cannot connect to ${name}: ${e.message}`);
         }
@@ -112,14 +121,15 @@ export class MprisController {
         const artists = unpack(metadata['xesam:artist']) ?? [];
         return {
             busName: this._active,
-            identity: this._unpack(player, 'Identity', this._active.split('.').pop()),
+            identity: player.root.get_cached_property('Identity')?.deep_unpack() ?? this._active.split('.').pop(),
             title: unpack(metadata['xesam:title']) ?? 'Unknown track',
             artist: Array.isArray(artists) ? artists.join(', ') : String(artists),
             album: unpack(metadata['xesam:album']) ?? '',
             artUrl: unpack(metadata['mpris:artUrl']) ?? '',
             length: Number(unpack(metadata['mpris:length']) ?? 0),
             status: this._unpack(player, 'PlaybackStatus', 'Stopped'),
-            position: Number(this._unpack(player, 'Position', 0)),
+            position: Number(player.playerState.positionBase) + (this._unpack(player, 'PlaybackStatus') === 'Playing'
+                ? Math.max(0, GLib.get_monotonic_time() - player.playerState.positionAt) : 0),
             canPlay: this._unpack(player, 'CanPlay', false),
             canPause: this._unpack(player, 'CanPause', false),
             canGoNext: this._unpack(player, 'CanGoNext', false),
