@@ -562,13 +562,31 @@ export class DynamicIsland {
         const [red, green, blue] = this._visualizerColor ?? [0.48, 0.88, 0.72];
         cr.setSourceRGBA(red, green, blue, 0.95);
         if (model === 'wave') {
-            cr.setLineWidth(2);
+            // CAVA provides spectrum magnitudes, not raw time-domain samples.
+            // Draw them as a centered, mirrored wave so quiet values remain
+            // visible instead of pinning the line to the bottom edge.
+            const centerY = height / 2;
+            const amplitude = height * 0.44;
+            const points = Math.max(1, count);
+            cr.setLineWidth(1.8);
+            cr.setLineJoin(1);
             cr.setLineCap(1);
-            for (let i = 0; i < count; i++) {
-                const x = count > 1 ? i * width / (count - 1) : width / 2;
-                const y = height / 2 - (Math.max(0, Math.min(1, bars[i] ?? 0)) - 0.5) * height * 0.9;
-                if (i === 0) cr.moveTo(x, y); else cr.lineTo(x, y);
+
+            cr.moveTo(0, centerY);
+            for (let i = 0; i < points; i++) {
+                const x = points > 1 ? i * width / (points - 1) : width / 2;
+                const value = Math.max(0, Math.min(1, bars[i] ?? 0));
+                cr.lineTo(x, centerY - value * amplitude);
             }
+            for (let i = points - 1; i >= 0; i--) {
+                const x = points > 1 ? i * width / (points - 1) : width / 2;
+                const value = Math.max(0, Math.min(1, bars[i] ?? 0));
+                cr.lineTo(x, centerY + value * amplitude);
+            }
+            cr.closePath();
+            cr.setSourceRGBA(red, green, blue, 0.28);
+            cr.fillPreserve();
+            cr.setSourceRGBA(red, green, blue, 0.95);
             cr.stroke();
         } else {
             const gap = Math.min(model === 'spectrum' ? 1 : 2, width / Math.max(1, count * 2));
