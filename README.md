@@ -36,7 +36,7 @@ Album artwork is read directly from the player's MPRIS `mpris:artUrl` metadata a
 
 ## Installation
 
-Requires GNOME Shell 51 and `glib-compile-schemas`. The optional audio visualizer also requires CAVA (`cava` package).
+Requires GNOME Shell 51 and `glib-compile-schemas`. The optional audio visualizer also requires CAVA (`cava` package). On Arch-based systems such as CachyOS, install it with `sudo pacman -S cava`.
 
 ```bash
 git clone https://github.com/abazic/Dynamic-Island-for-GNOME.git
