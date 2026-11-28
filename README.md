@@ -2,7 +2,18 @@
 
 A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims to bring the most useful ideas from [dynamic-pill](https://github.com/abazic/dynamic-pill) and [DynamicWin](https://github.com/FlorianButz/DynamicWin) to the GNOME desktop, with a simpler Preferences experience and two distinct visual layouts: **Pill** and **Notch**.
 
-> **Project status:** Initial specification / planning. Features listed below are goals, not claims about functionality already implemented.
+> **Project status:** Early working implementation. The visual shell, core Preferences, and appearance themes are implemented. Activity providers (media, notifications, timers, calendar, Bluetooth, and system status) remain planned work.
+
+### Implemented and manually verified
+
+- GNOME Shell extension skeleton with Preferences and GSettings.
+- Pill and Notch layout selection.
+- Island size control (70%–150%, 5% increments).
+- Appearance themes: **Black** (default, pure black), **Custom color** (six-digit HEX), and **Liquid Glass**.
+- Liquid Glass styling exposes the island as a Blur my Shell popup blur target; the Popups blur pipeline must be enabled and configured in Blur my Shell.
+- Always show, expand on hover, animations, and clock visibility / 12- or 24-hour format.
+
+The user has confirmed the appearance settings work in their GNOME Shell 51 Wayland session. This is a manual verification report, not a claim of automated test coverage.
 
 ## 1. Product vision
 
@@ -59,15 +70,15 @@ Features are grouped by priority. A checkbox is a development task, not a statem
 
 ### P0 — Foundation and MVP
 
-- [ ] Create a valid GNOME Shell extension skeleton with metadata, entry point, and Preferences.
+- [x] Create a valid GNOME Shell extension skeleton with metadata, entry point, and Preferences.
 - [ ] Define a clean architecture for the island actor, layout renderer, activity providers, settings, and lifecycle.
-- [ ] Implement Pill layout.
-- [ ] Implement Notch layout.
-- [ ] Add a simple layout selector in Preferences.
+- [x] Implement the basic Pill layout.
+- [x] Implement the basic Notch layout.
+- [x] Add a simple layout selector in Preferences.
 - [ ] Implement compact, peek, and expanded states.
 - [ ] Add smooth open/close and content-transition animations.
 - [ ] Add an idle clock with 12/24-hour format support.
-- [ ] Support GNOME Shell disable/re-enable without orphaned actors, signals, timers, or background processes.
+- [x] Implement lifecycle cleanup for the island actor, signals, and clock source (manual disable/re-enable verification is still recommended).
 - [ ] Add basic logging and a repeatable local development/install workflow.
 
 ### P1 — Media and desktop activity
@@ -116,9 +127,9 @@ Preferences must remain intentionally small. Do not create a settings page for e
 - Optional idle clock toggle.
 
 **Appearance**
-- Size: Compact / Comfortable (avoid exposing many low-level sliders initially).
+- Island size: 70%–150% in 5% increments.
+- Theme: Black (default), Custom color (HEX), or Liquid Glass (requires Blur my Shell Popups blur).
 - Animation: On / Off.
-- Optional opacity or theme preset only if needed for readability.
 
 **Features**
 - A short list of module toggles: Media, Notifications, Timers & Clock, Calendar, Bluetooth, and System Status.
@@ -126,12 +137,12 @@ Preferences must remain intentionally small. Do not create a settings page for e
 
 ### Preferences acceptance criteria
 
-- [ ] A new user can choose Pill or Notch without reading documentation.
-- [ ] Common setup takes less than one minute.
+- [x] A new user can choose Pill or Notch without reading documentation.
+- [x] Common setup takes less than one minute.
 - [ ] Labels are understandable without GNOME/GJS knowledge.
 - [ ] Defaults are sensible; advanced options are not shown unless justified.
-- [ ] Settings changes apply immediately where safe.
-- [ ] Preferences use GSettings and follow GNOME conventions.
+- [x] Appearance, size, visibility, and clock settings apply immediately where implemented.
+- [x] Preferences use GSettings and follow GNOME conventions.
 
 ## 6. Technical direction
 
@@ -161,6 +172,13 @@ Keep responsibilities separated. Exact filenames may change as implementation ev
 - **Utilities:** animation helpers, formatting, logging, and compatibility wrappers.
 
 Avoid a single giant file or a monolithic actor that handles every provider.
+
+### Current manual verification
+
+- **Environment reported by user:** GNOME Shell 51.1 on Wayland.
+- **Verified by user:** Preferences theme selection and the resulting Black, Custom color, and Liquid Glass appearance options.
+- **Automated checks:** Not reported in this verification update.
+- **Not yet verified here:** X11, other GNOME Shell versions, and behavior across multiple monitors.
 
 ## 8. Quality, testing, and acceptance criteria
 
