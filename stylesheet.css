@@ -80,19 +80,19 @@
 }
 
 .dynamic-island-media-controls {
-    spacing: 10px;
-    padding-top: 4px;
+    spacing: 12px;
+    padding-top: 2px;
 }
 
 .dynamic-island-media-button {
-    min-width: 28px;
-    min-height: 28px;
-    border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.10);
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 17px;
+    background-color: transparent;
 }
 
 .dynamic-island-media-button:hover {
-    background-color: rgba(255, 255, 255, 0.20);
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 /* Notch: shape and color are painted by the Cairo layer. */
@@ -120,12 +120,4 @@
 .dynamic-island-day {
     color: #f5f5f5;
     font-size: 36px;
-}
-
-.dynamic-island-notch .dynamic-island-media-button {
-    background-color: transparent;
-}
-
-.dynamic-island-notch .dynamic-island-media-button:hover {
-    background-color: rgba(255, 255, 255, 0.14);
 }
