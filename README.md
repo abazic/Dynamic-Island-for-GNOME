@@ -17,7 +17,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 
 ### Expanded two-column views
 
-When media is available and enabled, expanded Pill mode now uses two columns like Notch mode: album art, track details, and playback controls on the left; date, notifications, and system status on the right. The Pill keeps its rounded capsule shape and floats inside the top panel.
+Expanded Pill and Notch modes now share the same content and two-column arrangement. When media is available, album art, track details, and playback controls appear on the left; date, notifications, and system status appear on the right. Without media, the information column remains visible, matching the Notch behavior. Only the outer shape differs: Pill stays a rounded capsule inside the top panel, while Notch remains attached to the screen edge.
 
 ### Notch expanded view
 
