@@ -129,9 +129,6 @@ export class DynamicIsland {
         });
 
         this._connectSignal(Main.messageTray, 'source-added', (_tray, source) => this._watchNotificationSource(source));
-        for (const source of Main.messageTray.sources ?? [])
-            this._watchNotificationSource(source);
-
         this._connectSignal(Main.layoutManager, 'monitors-changed',
             () => this._updatePosition());
         this._connectSignal(this._settings, 'changed::layout',
