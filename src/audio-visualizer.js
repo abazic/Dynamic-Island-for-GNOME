@@ -46,7 +46,14 @@ export class CavaVisualizer {
 
         try {
             const directory = Gio.File.new_for_path(GLib.path_get_dirname(this._configPath));
-            directory.make_directory_with_parents(null);
+            try {
+                directory.make_directory_with_parents(null);
+            } catch (e) {
+                // The cache directory is shared across starts; an existing
+                // directory is expected and should not prevent CAVA startup.
+                if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS))
+                    throw e;
+            }
             const config = [
                 '[general]',
                 `bars = ${this._settings.get_int('audio-visualizer-bars')}`,
