@@ -100,10 +100,18 @@ export class DynamicIsland {
             x_expand: true,
         });
 
+        this._miniCover = new St.Icon({
+            icon_name: 'audio-x-generic-symbolic',
+            icon_size: 28,
+            style_class: 'dynamic-island-mini-cover',
+            visible: false,
+        });
+
         this._primaryLabel = new St.Label({
             text: 'Dynamic Island',
             y_align: Clutter.ActorAlign.CENTER,
             style_class: 'dynamic-island-primary',
+            x_expand: true,
         });
 
         this._clockLabel = new St.Label({
@@ -112,6 +120,7 @@ export class DynamicIsland {
             style_class: 'dynamic-island-clock',
         });
 
+        this._header.add_child(this._miniCover);
         this._header.add_child(this._primaryLabel);
         this._header.add_child(this._clockLabel);
 
@@ -156,7 +165,7 @@ export class DynamicIsland {
         this._mediaControls.add_child(this._playButton);
         this._mediaControls.add_child(this._nextButton);
         this._mediaControls.add_child(this._seekForwardButton);
-        // Cover (notch only) beside the track texts.
+        // Large cover shown beside track metadata in expanded layouts.
         this._trackRow = new St.BoxLayout({
             orientation: Clutter.Orientation.HORIZONTAL,
             style_class: 'dynamic-island-track',
@@ -454,6 +463,7 @@ export class DynamicIsland {
         const showMedia = available && enabled;
         // Compact mode has room for one line only, so the track title
         // replaces the header text and the other rows stay hidden.
+        this._miniCover.visible = showMedia && !this._expanded;
         this._mediaTitle.visible = showMedia && this._expanded;
         this._mediaArtist.visible = showMedia && this._expanded;
         this._mediaControls.visible = showMedia && this._expanded;
@@ -463,23 +473,25 @@ export class DynamicIsland {
         const wide = this._isWideLayout();
         this._detailLabel.visible = this._expanded && !wide && !showMedia && !hasNotification;
         this._trackRow.visible = showMedia && this._expanded;
-        this._cover.visible = wide;
+        this._cover.visible = showMedia && wide;
         this._mediaPlayer.visible = showMedia && this._expanded && !wide;
         this._updateColumns(wide, showMedia);
         if (!showMedia) {
             this._mediaTitle.text = '';
             this._mediaPlayer.text = '';
             this._mediaArtist.text = '';
+            this._miniCover.icon_name = 'audio-x-generic-symbolic';
+            this._cover.icon_name = 'audio-x-generic-symbolic';
+            this._coverUrl = null;
             return;
         }
         this._mediaTitle.text = state.title;
-        if (wide && this._coverUrl !== state.artUrl) {
+        if (this._coverUrl !== state.artUrl) {
             this._coverUrl = state.artUrl;
             const art = this._albumArt?.lookup(state.artUrl);
-            if (art)
-                this._cover.gicon = art;
-            else
-                this._cover.icon_name = 'audio-x-generic-symbolic';
+            const icon = art ?? new Gio.ThemedIcon({ name: 'audio-x-generic-symbolic' });
+            this._cover.gicon = icon;
+            this._miniCover.gicon = icon;
         }
         this._mediaPlayer.text = state.identity;
         const elapsed = Math.max(0, Math.floor(state.position / 1000000));
@@ -624,6 +636,8 @@ export class DynamicIsland {
             this._nextButton, this._seekForwardButton])
             button.child.icon_size = px(22);
         this._playButton.child.icon_size = px(28);
+        this._cover.icon_size = px(56);
+        this._miniCover.icon_size = px(28);
         this._cover.icon_size = px(56);
         // Everything that used to be a fixed CSS pixel value (button size,
         // spacing, padding) is scaled here too. Otherwise, below 100% size
@@ -776,6 +790,7 @@ export class DynamicIsland {
         this._trackRow = null;
         this._trackText = null;
         this._cover = null;
+        this._miniCover = null;
         this._coverUrl = null;
         this._twoColumns = false;
         this._weekdayLabel = null;
