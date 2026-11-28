@@ -48,3 +48,7 @@
     color: rgba(245, 245, 245, 0.72);
     font-size: 12px;
 }
+
+.dynamic-island-notch.dynamic-island-expanded {
+    border-radius: 0 0 22px 22px;
+}
