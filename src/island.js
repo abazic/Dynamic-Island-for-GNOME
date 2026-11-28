@@ -69,6 +69,7 @@ export class DynamicIsland {
         this._notificationSignals = [];
         this._mediaProgressSource = 0;
         this._timer = new CountdownTimer(() => this._updateTimer(), () => Main.notify('Timer finished', 'Your countdown is complete.'));
+        this._timer.setDuration(300);
     }
 
     _connectSignal(object, signal, callback) {
