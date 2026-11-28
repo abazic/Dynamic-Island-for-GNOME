@@ -295,6 +295,7 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         addCavaSpin('audio-visualizer-framerate', 'Frame rate', 'Higher values make the animation smoother.', 15, 60, 5);
         addCavaSpin('audio-visualizer-smoothing', 'Smoothing', 'Reduce rapid changes between audio frames.', 0, 100, 5);
         addCavaSpin('audio-visualizer-height', 'Visualizer height', 'Height of the visualizer in pixels.', 12, 40, 2);
+        addCavaSpin('audio-visualizer-mini-width', 'Mini visualizer width', 'Width of the compact visualizer; 28 px matches the mini album cover.', 28, 72, 4);
         page.add(cavaGroup);
 
 
