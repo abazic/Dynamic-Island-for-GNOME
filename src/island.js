@@ -5,6 +5,7 @@ import St from 'gi://St';
 
 import { MprisController } from './mpris.js';
 import { SystemStatusMonitor } from './system-status.js';
+import { AlbumArt } from './album-art.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -149,9 +150,28 @@ export class DynamicIsland {
         this._mediaControls.add_child(this._playButton);
         this._mediaControls.add_child(this._nextButton);
         this._mediaControls.add_child(this._seekForwardButton);
-        this._content.add_child(this._mediaTitle);
-        this._content.add_child(this._mediaPlayer);
-        this._content.add_child(this._mediaArtist);
+        // Cover (notch only) beside the track texts.
+        this._trackRow = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            style_class: 'dynamic-island-track',
+            x_expand: true,
+        });
+        this._cover = new St.Icon({
+            icon_name: 'audio-x-generic-symbolic',
+            icon_size: 56,
+            style_class: 'dynamic-island-cover',
+        });
+        this._trackText = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._trackText.add_child(this._mediaTitle);
+        this._trackText.add_child(this._mediaPlayer);
+        this._trackText.add_child(this._mediaArtist);
+        this._trackRow.add_child(this._cover);
+        this._trackRow.add_child(this._trackText);
+        this._content.add_child(this._trackRow);
         this._notificationLabel = new St.Label({
             text: '',
             style_class: 'dynamic-island-details',
@@ -166,22 +186,35 @@ export class DynamicIsland {
         this._content.add_child(this._systemLabel);
         this._content.add_child(this._mediaControls);
 
-        // Right column of the expanded notch.
-        this._dateBox = new St.BoxLayout({
+        // Right column of the expanded notch: date, then one card per active feature.
+        this._sideBox = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'dynamic-island-side',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._dateBox = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
             style_class: 'dynamic-island-date',
+            x_align: Clutter.ActorAlign.END,
+        });
+        this._sideClock = new St.Label({
+            style_class: 'dynamic-island-clock',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._weekdayLabel = new St.Label({
             style_class: 'dynamic-island-weekday',
-            x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
         });
         this._dayLabel = new St.Label({
             style_class: 'dynamic-island-day',
-            x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
         });
+        this._dateBox.add_child(this._sideClock);
         this._dateBox.add_child(this._weekdayLabel);
         this._dateBox.add_child(this._dayLabel);
+        this._sideBox.add_child(this._dateBox);
+        this._notificationCard = this._makeCard();
+        this._systemCard = this._makeCard();
 
         this._body = new St.BoxLayout({
             orientation: Clutter.Orientation.HORIZONTAL,
@@ -190,7 +223,7 @@ export class DynamicIsland {
             y_expand: true,
         });
         this._body.add_child(this._content);
-        this._body.add_child(this._dateBox);
+        this._body.add_child(this._sideBox);
 
         this._background = new St.DrawingArea({ x_expand: true, y_expand: true });
         this._background.connect('repaint', area => this._paintNotch(area));
@@ -262,6 +295,10 @@ export class DynamicIsland {
         this._connectSignal(this._settings, 'changed::use-24h',
             () => this._updateClock());
 
+        this._albumArt = new AlbumArt(() => {
+            this._coverUrl = null;
+            this._updateMedia();
+        });
         this._mpris = new MprisController(state => {
             this._mediaState = state;
             this._updateMedia();
@@ -305,12 +342,42 @@ export class DynamicIsland {
         this._notificationSignals.push({ source, id });
     }
 
+    _makeCard() {
+        const box = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'dynamic-island-card',
+        });
+        const title = new St.Label({ style_class: 'dynamic-island-card-title' });
+        const body = new St.Label({ style_class: 'dynamic-island-card-body' });
+        box.add_child(title);
+        box.add_child(body);
+        this._sideBox.add_child(box);
+        return { box, title, body };
+    }
+
+    _setCard(card, visible, title, body) {
+        card.box.visible = visible;
+        card.title.text = title;
+        card.body.text = body;
+        card.body.visible = Boolean(body);
+    }
+
+    _isWideNotch() {
+        return this._expanded && this._settings.get_string('layout') === 'notch';
+    }
+
     _updateNotification() {
         if (!this._notificationLabel)
             return;
         const enabled = this._settings.get_boolean('notifications-enabled');
         const notification = this._notificationState;
-        this._notificationLabel.visible = enabled && Boolean(notification) && this._expanded;
+        const wide = this._isWideNotch();
+        const show = enabled && Boolean(notification) && this._expanded;
+        this._notificationLabel.visible = show && !wide;
+        // Notification bodies can span lines; a card keeps each field to one.
+        this._setCard(this._notificationCard, show && wide,
+            notification?.title.replace(/\s+/g, ' ') ?? '',
+            notification?.body.replace(/\s+/g, ' ') ?? '');
         this._notificationLabel.text = notification
             ? `${notification.title}${notification.body ? ': ' + notification.body : ''}`
             : '';
@@ -331,8 +398,10 @@ export class DynamicIsland {
         if (state?.network)
             parts.push(state.network);
         this._systemLabel.text = parts.join(' · ');
-        this._systemLabel.visible = enabled && this._expanded && parts.length > 0
-            && this._settings.get_string('layout') !== 'notch';
+        const wide = this._isWideNotch();
+        const show = enabled && this._expanded && parts.length > 0;
+        this._systemLabel.visible = show && !wide;
+        this._setCard(this._systemCard, show && wide, parts[0] ?? '', parts.slice(1).join(' · '));
     }
 
     _makeMediaButton(glyph, accessibleName, callback) {
@@ -359,13 +428,17 @@ export class DynamicIsland {
         // Compact mode has room for one line only, so the track title
         // replaces the header text and the other rows stay hidden.
         this._mediaTitle.visible = showMedia && this._expanded;
-        this._mediaPlayer.visible = showMedia && this._expanded;
         this._mediaArtist.visible = showMedia && this._expanded;
         this._mediaControls.visible = showMedia && this._expanded;
         this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
         const hasNotification = this._settings.get_boolean('notifications-enabled')
             && Boolean(this._notificationState);
-        this._detailLabel.visible = this._expanded && !showMedia && !hasNotification;
+        const wide = this._isWideNotch();
+        this._detailLabel.visible = this._expanded && !wide && !showMedia && !hasNotification;
+        this._trackRow.visible = showMedia && this._expanded;
+        this._cover.visible = wide;
+        this._mediaPlayer.visible = showMedia && this._expanded && !wide;
+        this._updateColumns(wide, showMedia);
         if (!showMedia) {
             this._mediaTitle.text = '';
             this._mediaPlayer.text = '';
@@ -373,6 +446,14 @@ export class DynamicIsland {
             return;
         }
         this._mediaTitle.text = state.title;
+        if (wide && this._coverUrl !== state.artUrl) {
+            this._coverUrl = state.artUrl;
+            const art = this._albumArt?.lookup(state.artUrl);
+            if (art)
+                this._cover.gicon = art;
+            else
+                this._cover.icon_name = 'audio-x-generic-symbolic';
+        }
         this._mediaPlayer.text = state.identity;
         const elapsed = Math.max(0, Math.floor(state.position / 1000000));
         const duration = Math.max(0, Math.floor(state.length / 1000000));
@@ -396,6 +477,17 @@ export class DynamicIsland {
         this._playButton.visible = state.status === 'Playing' ? state.canPause : state.canPlay;
         this._seekBackButton.visible = state.canSeek;
         this._seekForwardButton.visible = state.canSeek;
+    }
+
+    // The notch has two columns only while there is media for the left one.
+    _updateColumns(wide, showMedia) {
+        this._content.visible = !wide || showMedia;
+        this._sideBox.visible = wide;
+        this._sideBox.x_expand = wide && !showMedia;
+        if (this._twoColumns !== (wide && showMedia)) {
+            this._twoColumns = wide && showMedia;
+            this._updatePosition();
+        }
     }
 
     _toggleExpanded() {
@@ -443,7 +535,6 @@ export class DynamicIsland {
         const wide = isNotch && this._expanded;
         this._background.visible = isNotch;
         this._header.visible = !wide;
-        this._dateBox.visible = wide;
         this._mediaControls.x_align = wide ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
         if (wide)
             this._body.add_style_class_name('dynamic-island-body-wide');
@@ -494,7 +585,8 @@ export class DynamicIsland {
         const layout = this._settings.get_string('layout');
         const scale = this._settings.get_int('size') / 100;
         const isNotch = layout === 'notch';
-        const width = this._expanded ? (isNotch ? 560 : 360) : (isNotch ? 300 : 220);
+        const expandedWidth = isNotch && this._twoColumns ? 560 : 360;
+        const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
         const height = isNotch ? (this._expanded ? 160 : 42) : 44;
         const x = monitor.x + Math.max(0, Math.round((monitor.width - width * scale) / 2));
         // Notch sticks to the screen edge; Pill is centered inside the top panel.
@@ -530,6 +622,7 @@ export class DynamicIsland {
 
         const visible = this._settings.get_boolean('show-clock');
         this._clockLabel.visible = visible;
+        this._sideClock.visible = visible;
 
         if (!visible)
             return;
@@ -540,6 +633,7 @@ export class DynamicIsland {
             minute: '2-digit',
             hour12: !use24h,
         }).format(new Date());
+        this._sideClock.text = this._clockLabel.text;
     }
 
     destroy() {
@@ -555,6 +649,8 @@ export class DynamicIsland {
         this._notificationSignals = [];
 
         this._mpris?.destroy();
+        this._albumArt?.destroy();
+        this._albumArt = null;
         this._systemMonitor?.destroy();
         this._systemMonitor = null;
         this._mpris = null;
@@ -578,6 +674,15 @@ export class DynamicIsland {
         this._body = null;
         this._background = null;
         this._dateBox = null;
+        this._sideBox = null;
+        this._sideClock = null;
+        this._notificationCard = null;
+        this._systemCard = null;
+        this._trackRow = null;
+        this._trackText = null;
+        this._cover = null;
+        this._coverUrl = null;
+        this._twoColumns = false;
         this._weekdayLabel = null;
         this._dayLabel = null;
         this._header = null;
