@@ -251,10 +251,17 @@ export class DynamicIsland {
         const state = this._mediaState;
         const available = Boolean(state);
         const enabled = this._settings.get_boolean('media-enabled');
-        this._mediaTitle.visible = available && enabled;
-        this._mediaArtist.visible = available && enabled;
-        this._mediaControls.visible = available && enabled && this._expanded;
-        if (!available || !enabled) {
+        const showMedia = available && enabled;
+        // Compact mode has room for one line only, so the track title
+        // replaces the header text and the other rows stay hidden.
+        this._mediaTitle.visible = showMedia && this._expanded;
+        this._mediaArtist.visible = showMedia && this._expanded;
+        this._mediaControls.visible = showMedia && this._expanded;
+        this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
+        const hasNotification = this._settings.get_boolean('notifications-enabled')
+            && Boolean(this._notificationState);
+        this._detailLabel.visible = this._expanded && !showMedia && !hasNotification;
+        if (!showMedia) {
             this._mediaTitle.text = '';
             this._mediaArtist.text = '';
             return;
@@ -335,9 +342,6 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-theme-black');
         }
 
-        const hasMedia = this._settings.get_boolean('media-enabled') && Boolean(this._mediaState);
-        const hasNotification = this._settings.get_boolean('notifications-enabled') && Boolean(this._notificationState);
-        this._detailLabel.visible = this._expanded && !hasMedia && !hasNotification;
         this._updateMedia();
         this._updateNotification();
         this._updateSystemStatus();
@@ -354,15 +358,24 @@ export class DynamicIsland {
         if (!this._button)
             return;
 
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+
         const layout = this._settings.get_string('layout');
         const scale = this._settings.get_int('size') / 100;
         const width = this._expanded ? 360 : (layout === 'notch' ? 300 : 220);
-        const height = this._expanded ? 164 : (layout === 'notch' ? 42 : 44);
-        const scaledWidth = width * scale;
-        const x = Math.max(0, Math.round((global.stage.width - scaledWidth) / 2));
-        const y = layout === 'notch' ? 0 : 8;
+        const height = layout === 'notch' ? 42 : 44;
+        const x = monitor.x + Math.max(0, Math.round((monitor.width - width * scale) / 2));
+        // Notch sticks to the screen edge; Pill floats below the top panel.
+        const y = monitor.y + (layout === 'notch' ? 0 : Main.panel.height + 6);
 
-        this._button.set_size(width, height);
+        const align = this._expanded ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
+        this._content.x_align = align;
+        this._content.y_align = align;
+
+        // -1 lets the expanded island grow to fit its content.
+        this._button.set_size(width, this._expanded ? -1 : height);
         this._button.set_scale(scale, scale);
         this._button.set_position(x, y);
     }
