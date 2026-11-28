@@ -149,6 +149,19 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         clockGroup.add(formatRow);
         page.add(clockGroup);
 
+        const featuresGroup = new Adw.PreferencesGroup({
+            title: 'Features',
+            description: 'Choose which activity integrations are shown in the island.',
+        });
+
+        const mediaRow = new Adw.SwitchRow({
+            title: 'Media controls',
+            subtitle: 'Show the active MPRIS player with playback controls.',
+        });
+        settings.bind('media-enabled', mediaRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        featuresGroup.add(mediaRow);
+        page.add(featuresGroup);
+
         window.add(page);
     }
 }
