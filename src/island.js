@@ -404,7 +404,7 @@ export class DynamicIsland {
         for (const key of ['audio-visualizer-color-mode', 'audio-visualizer-custom-color',
             'audio-visualizer-model', 'audio-visualizer-bars',
             'audio-visualizer-sensitivity', 'audio-visualizer-framerate',
-            'audio-visualizer-smoothing', 'audio-visualizer-height']) {
+            'audio-visualizer-smoothing', 'audio-visualizer-height', 'audio-visualizer-mini-width']) {
             this._connectSignal(this._settings, `changed::${key}`,
                 () => this._updateVisualizerSettings());
         }
@@ -533,8 +533,9 @@ export class DynamicIsland {
     _updateVisualizerSettings() {
         this._updateVisualizerColor();
         const height = this._settings.get_int('audio-visualizer-height');
+        const miniWidth = this._settings.get_int('audio-visualizer-mini-width');
         this._visualizerBars = Array(this._settings.get_int('audio-visualizer-bars')).fill(0);
-        this._miniVisualizer?.set_size(72, height);
+        this._miniVisualizer?.set_size(miniWidth, height);
         this._trackVisualizer?.set_size(72, height);
         this._visualizer?.updateSettings();
         this._miniVisualizer?.queue_repaint();
@@ -546,7 +547,9 @@ export class DynamicIsland {
             style_class: styleClass,
             reactive: false,
         });
-        area.set_size(72, this._settings.get_int('audio-visualizer-height'));
+        const width = styleClass === 'dynamic-island-mini-visualizer'
+            ? this._settings.get_int('audio-visualizer-mini-width') : 72;
+        area.set_size(width, this._settings.get_int('audio-visualizer-height'));
         area.connect('repaint', actor => this._paintVisualizer(actor));
         return area;
     }
