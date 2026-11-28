@@ -15,6 +15,10 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - Latest notification preview, battery state, and network connectivity.
 - Pill is centered inside the top panel; Notch is attached to the screen edge. Both use the primary monitor.
 
+### Expanded two-column views
+
+When media is available and enabled, expanded Pill mode now uses two columns like Notch mode: album art, track details, and playback controls on the left; date, notifications, and system status on the right. The Pill keeps its rounded capsule shape and floats inside the top panel.
+
 ### Notch expanded view
 
 The notch has flared top corners drawn with Cairo, and its content follows the active features:
@@ -54,7 +58,7 @@ journalctl -b /usr/bin/gnome-shell | grep -i -A5 "dynamic"
 
 - **Font size preference:** text size is adjustable independently of island size.
 - **Sharper text:** fonts and icons are sized directly instead of scaling the whole island.
-- **Two-column Notch:** album art, date, and one card per active feature.
+- **Two-column layouts:** expanded Notch and media-enabled expanded Pill show album art, track details, and controls beside date and status cards.
 - **Media buttons:** solid built-in icons that do not depend on the icon theme.
 - **Layout fixes:** compact view limited to one line, content centered and filled correctly, Pill moved into the top panel, and primary-monitor positioning.
 
