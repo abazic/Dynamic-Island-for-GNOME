@@ -1,0 +1,9 @@
+{
+  "uuid": "dynamic-island@abazic",
+  "name": "Dynamic Island",
+  "description": "A compact activity island for GNOME Shell with Pill and Notch layouts.",
+  "version": 1,
+  "shell-version": ["51"],
+  "url": "https://github.com/abazic/Dynamic-Island-for-GNOME",
+  "settings-schema": "org.gnome.shell.extensions.dynamic-island"
+}
