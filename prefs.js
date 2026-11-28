@@ -190,6 +190,13 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         settings.bind('timer-enabled', timerRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         featuresGroup.add(timerRow);
 
+        const visualizerRow = new Adw.SwitchRow({
+            title: 'CAVA audio visualizer',
+            subtitle: 'Show live audio spectrum bars while media is playing. Requires CAVA installed.',
+        });
+        settings.bind('audio-visualizer-enabled', visualizerRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        featuresGroup.add(visualizerRow);
+
         const mediaRow = new Adw.SwitchRow({
             title: 'Media controls',
             subtitle: 'Show the active MPRIS player with playback controls.',
