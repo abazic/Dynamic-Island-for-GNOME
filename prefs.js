@@ -56,6 +56,42 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         settings.bind('size', sizeRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(sizeRow);
+
+        const themeRow = new Adw.ComboRow({
+            title: 'Theme',
+            subtitle: 'Choose the island background style.',
+            model: Gtk.StringList.new(['Black', 'Custom color', 'Liquid glass']),
+        });
+
+        const themeValues = ['black', 'custom', 'liquid-glass'];
+        themeRow.selected = Math.max(0, themeValues.indexOf(settings.get_string('theme')));
+        themeRow.connect('notify::selected', () => {
+            settings.set_string('theme', themeValues[themeRow.selected] ?? 'black');
+        });
+        settings.connect('changed::theme', () => {
+            const selected = themeValues.indexOf(settings.get_string('theme'));
+            themeRow.selected = selected >= 0 ? selected : 0;
+        });
+        appearanceGroup.add(themeRow);
+
+        const colorRow = new Adw.EntryRow({
+            title: 'Custom color (HEX)',
+            text: settings.get_string('custom-color'),
+        });
+        colorRow.add_prefix(new Gtk.Image({
+            icon_name: 'color-select-symbolic',
+            valign: Gtk.Align.CENTER,
+        }));
+        colorRow.connect('changed', () => {
+            const value = colorRow.text.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(value))
+                settings.set_string('custom-color', value);
+        });
+        settings.connect('changed::custom-color', () => {
+            if (colorRow.text !== settings.get_string('custom-color'))
+                colorRow.text = settings.get_string('custom-color');
+        });
+        appearanceGroup.add(colorRow);
         page.add(appearanceGroup);
 
         const visibilityGroup = new Adw.PreferencesGroup({
