@@ -317,6 +317,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::media-enabled',
             () => this._updateMedia());
+        this._connectSignal(this._settings, 'changed::hide-placeholder-text',
+            () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::notifications-enabled',
             () => this._updateNotification());
         this._connectSignal(this._settings, 'changed::system-status-enabled',
