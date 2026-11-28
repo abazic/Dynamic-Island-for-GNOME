@@ -167,6 +167,13 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         settings.bind('notifications-enabled', notificationsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         featuresGroup.add(notificationsRow);
+
+        const systemRow = new Adw.SwitchRow({
+            title: 'System status',
+            subtitle: 'Show battery and network status in the expanded island.',
+        });
+        settings.bind('system-status-enabled', systemRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        featuresGroup.add(systemRow);
         page.add(featuresGroup);
 
         window.add(page);
