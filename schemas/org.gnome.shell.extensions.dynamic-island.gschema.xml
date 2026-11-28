@@ -39,6 +39,11 @@
       <summary>Notification previews</summary>
       <description>Show recent GNOME notifications in the expanded island.</description>
     </key>
+    <key name="audio-visualizer-enabled" type="b">
+      <default>true</default>
+      <summary>CAVA audio visualizer</summary>
+      <description>Show live audio spectrum bars while MPRIS media is playing; requires CAVA.</description>
+    </key>
     <key name="media-enabled" type="b">
       <default>true</default>
       <summary>Media controls</summary>
