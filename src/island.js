@@ -278,6 +278,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::always-show',
             () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::font-size',
+            () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::size',
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::theme',
@@ -579,6 +581,7 @@ export class DynamicIsland {
     // already-rendered text and makes it blurry.
     _applySize(scale) {
         const px = value => Math.round(value * scale);
+        const fontScale = this._settings.get_int('font-size') / 100;
         const fonts = [
             [this._primaryLabel, 13], [this._clockLabel, 12], [this._sideClock, 12],
             [this._detailLabel, 12], [this._mediaTitle, 13], [this._mediaPlayer, 11],
@@ -588,14 +591,15 @@ export class DynamicIsland {
         for (const card of [this._notificationCard, this._systemCard])
             fonts.push([card.title, 13], [card.body, 12]);
         for (const [label, size] of fonts)
-            label.set_style(`font-size: ${px(size)}px;`);
+            label.set_style(`font-size: ${px(size * fontScale)}px;`);
 
         for (const button of [this._seekBackButton, this._previousButton,
             this._nextButton, this._seekForwardButton])
             button.child.icon_size = px(22);
         this._playButton.child.icon_size = px(28);
         this._cover.icon_size = px(56);
-        this._sideBox.set_style(`width: ${px(200)}px;`);
+        // Larger text needs a wider right column.
+        this._sideBox.set_style(`width: ${px(200 * Math.max(1, fontScale))}px;`);
     }
 
     _updatePosition() {
@@ -609,12 +613,18 @@ export class DynamicIsland {
         const layout = this._settings.get_string('layout');
         const scale = this._settings.get_int('size') / 100;
         const isNotch = layout === 'notch';
-        const expandedWidth = isNotch && this._twoColumns ? 560 : 360;
+        // Larger text widens the right column and makes the expanded notch taller.
+        const fontScale = this._settings.get_int('font-size') / 100;
+        const extraWidth = isNotch ? 200 * Math.max(0, fontScale - 1) : 0;
+        const expandedWidth = (isNotch && this._twoColumns ? 560 : 360) + extraWidth;
         const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
         const height = isNotch ? (this._expanded ? 160 : 42) : 44;
         const scaledWidth = Math.round(width * scale);
         // Keep the expanded notch tall enough for its two columns at small sizes.
-        const scaledHeight = Math.max(Math.round(height * scale), isNotch && this._expanded ? 136 : 0);
+        const textHeight = isNotch && this._expanded
+            ? Math.max(136, Math.round(100 * scale * fontScale + 48))
+            : 0;
+        const scaledHeight = Math.max(Math.round(height * scale), textHeight);
         const x = monitor.x + Math.max(0, Math.round((monitor.width - scaledWidth) / 2));
         // Notch sticks to the screen edge; Pill is centered inside the top panel.
         const pillOffset = Math.max(0, Math.round((Main.panel.height - height * scale) / 2));

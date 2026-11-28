@@ -13,6 +13,12 @@
       <summary>Island size</summary>
       <description>Scale the island from 70% to 150%.</description>
     </key>
+    <key name="font-size" type="i">
+      <default>100</default>
+      <range min="80" max="150"/>
+      <summary>Font size</summary>
+      <description>Scale the island text from 80% to 150%.</description>
+    </key>
     <key name="theme" type="s">
       <default>'black'</default>
       <summary>Island theme</summary>

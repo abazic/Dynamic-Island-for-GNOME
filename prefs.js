@@ -57,6 +57,21 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         settings.bind('size', sizeRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(sizeRow);
 
+        const fontRow = new Adw.SpinRow({
+            title: 'Font size',
+            subtitle: 'Text size relative to the island size (80%–150%).',
+            adjustment: new Gtk.Adjustment({
+                lower: 80,
+                upper: 150,
+                step_increment: 5,
+                page_increment: 10,
+                value: settings.get_int('font-size'),
+            }),
+            digits: 0,
+        });
+        settings.bind('font-size', fontRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        appearanceGroup.add(fontRow);
+
         const themeRow = new Adw.ComboRow({
             title: 'Theme',
             subtitle: 'Liquid Glass uses Blur my Shell’s Popups blur pipeline.',

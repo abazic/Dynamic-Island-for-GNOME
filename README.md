@@ -9,6 +9,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - GNOME Shell extension skeleton with Preferences and GSettings.
 - Pill and Notch layout selection.
 - Island size control (70%–150%, 5% increments).
+- Font size control (80%–150%, 5% increments).
 - Appearance themes: **Black** (default, pure black), **Custom color** (six-digit HEX), and **Liquid Glass**.
 - Liquid Glass styling exposes the island as a Blur my Shell popup blur target; the Popups blur pipeline must be enabled and configured in Blur my Shell.
 - Always show, expand on hover, animations, and clock visibility / 12- or 24-hour format.
@@ -128,6 +129,7 @@ Preferences must remain intentionally small. Do not create a settings page for e
 
 **Appearance**
 - Island size: 70%–150% in 5% increments.
+- Font size: 80%–150% in 5% increments.
 - Theme: Black (default), Custom color (HEX), or Liquid Glass (requires Blur my Shell Popups blur).
 - Animation: On / Off.
 
