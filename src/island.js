@@ -59,8 +59,9 @@ const COLUMN_GAP = 24;
 const TIMER_COLUMN_WIDTH = 160;
 
 export class DynamicIsland {
-    constructor(settings) {
+    constructor(settings, openPreferences) {
         this._settings = settings;
+        this._openPreferences = openPreferences;
         this._expanded = false;
         this._timerExpanded = false;
         this._signals = [];
@@ -128,6 +129,8 @@ export class DynamicIsland {
         this._header.add_child(this._miniCover);
         this._header.add_child(this._primaryLabel);
         this._header.add_child(this._clockLabel);
+        this._headerSettingsButton = this._makeSettingsButton(); 
+        this._header.add_child(this._headerSettingsButton);
 
         this._detailLabel = new St.Label({
             text: 'Your activities will appear here.',
@@ -231,6 +234,8 @@ export class DynamicIsland {
         this._dateBox.add_child(this._sideClock);
         this._dateBox.add_child(this._weekdayLabel);
         this._dateBox.add_child(this._dayLabel);
+        this._sideSettingsButton = this._makeSettingsButton();
+        this._dateBox.add_child(this._sideSettingsButton);
         this._sideBox.add_child(this._dateBox);
         this._timerToggleButton = new St.Button({
             style_class: 'dynamic-island-timer-toggle',
@@ -438,6 +443,20 @@ export class DynamicIsland {
             this._updateNotification();
         });
         this._notificationSignals.push({ source, id });
+    }
+
+    _makeSettingsButton() {
+        const button = new St.Button({
+            style_class: 'dynamic-island-settings-button',
+            can_focus: true,
+            accessible_name: 'Open Dynamic Island preferences',
+            child: new St.Icon({
+                icon_name: 'preferences-system-symbolic',
+                icon_size: 16,
+            }),
+        });
+        button.connect('clicked', () => this._openPreferences?.());
+        return button;
     }
 
     _makeCard() {
@@ -695,6 +714,8 @@ export class DynamicIsland {
         const wide = this._isWideLayout();
         this._background.visible = isNotch;
         this._header.visible = !wide;
+        this._headerSettingsButton.visible = this._expanded && !wide;
+        this._sideSettingsButton.visible = this._expanded && wide;
         this._mediaControls.x_align = wide ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
         if (wide)
             this._body.add_style_class_name('dynamic-island-body-wide');
@@ -906,6 +927,9 @@ export class DynamicIsland {
         }
 
         this._content = null;
+        this._headerSettingsButton = null;
+        this._sideSettingsButton = null;
+        this._openPreferences = null;
         this._body = null;
         this._background = null;
         this._dateBox = null;
