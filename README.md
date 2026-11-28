@@ -2,19 +2,61 @@
 
 A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims to bring the most useful ideas from [dynamic-pill](https://github.com/abazic/dynamic-pill) and [DynamicWin](https://github.com/FlorianButz/DynamicWin) to the GNOME desktop, with a simpler Preferences experience and two distinct visual layouts: **Pill** and **Notch**.
 
-> **Project status:** Early working implementation. The visual shell, core Preferences, and appearance themes are implemented. Activity providers (media, notifications, timers, calendar, Bluetooth, and system status) remain planned work.
+> **Project status:** Early working implementation. Pill and Notch layouts, Preferences, themes, media controls, notification previews, and system status are implemented. Timers, calendar, and Bluetooth remain planned work.
 
-### Implemented and manually verified
+### Implemented
 
 - GNOME Shell extension skeleton with Preferences and GSettings.
-- Pill and Notch layout selection.
-- Island size control (70%–150%, 5% increments).
-- Font size control (80%–150%, 5% increments).
-- Appearance themes: **Black** (default, pure black), **Custom color** (six-digit HEX), and **Liquid Glass**.
-- Liquid Glass styling exposes the island as a Blur my Shell popup blur target; the Popups blur pipeline must be enabled and configured in Blur my Shell.
-- Always show, expand on hover, animations, and clock visibility / 12- or 24-hour format.
+- Pill and Notch layout selection, island size (70%–150%), and font size (80%–150%), both in 5% steps.
+- Appearance themes: **Black** (default), **Custom color** (six-digit HEX), and **Liquid Glass**.
+- Always show, expand on hover, animations preference, and clock visibility / 12- or 24-hour format.
+- Compact view: one line with the track title (or "Dynamic Island") and the clock.
+- Media (MPRIS): title, artist, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.
+- Latest notification preview, battery state, and network connectivity.
+- Pill is centered inside the top panel; Notch is attached to the screen edge. Both use the primary monitor.
 
-The user has confirmed the appearance settings work in their GNOME Shell 51 Wayland session. Media, notification, and system-status integrations have now been implemented in code but still require runtime validation on the target desktop.
+### Notch expanded view
+
+The notch has flared top corners drawn with Cairo, and its content follows the active features:
+
+| Condition | Content |
+| --- | --- |
+| Media playing or paused, Media controls on | Two columns: album art, track, and controls on the left; information on the right |
+| No media, or Media controls off | One column with the information only |
+
+The information column always shows the date, plus the clock, notification, and system status when enabled. Calendar events are not implemented. Liquid Glass on the Notch is translucent without blur, because the blur effect cannot follow the curved shape; Blur my Shell blur applies to the Pill only.
+
+Album art given as an `http(s)` URL is downloaded from the address the player provides and cached in `~/.cache/dynamic-island`.
+
+## Installation
+
+Requires GNOME Shell 51 and `glib-compile-schemas`.
+
+```bash
+git clone https://github.com/abazic/Dynamic-Island-for-GNOME.git
+cd Dynamic-Island-for-GNOME
+make install
+```
+
+Log out and back in, then enable the extension:
+
+```bash
+gnome-extensions enable dynamic-island@abazic
+```
+
+To update, run `git pull` and `make install`, then log out and back in. If the extension fails to load, check the log:
+
+```bash
+journalctl -b /usr/bin/gnome-shell | grep -i -A5 "dynamic"
+```
+
+## Recent changes
+
+- **Font size preference:** text size is adjustable independently of island size.
+- **Sharper text:** fonts and icons are sized directly instead of scaling the whole island.
+- **Two-column Notch:** album art, date, and one card per active feature.
+- **Media buttons:** solid built-in icons that do not depend on the icon theme.
+- **Layout fixes:** compact view limited to one line, content centered and filled correctly, Pill moved into the top panel, and primary-monitor positioning.
 
 ## 1. Product vision
 
@@ -42,7 +84,7 @@ These projects are references for behavior and feature ideas. Do not copy code, 
 
 | Layout | Intended behavior |
 | --- | --- |
-| **Pill** | A floating, horizontally centered capsule below the top edge/panel. It should feel compact and detached from the screen edge. |
+| **Pill** | A floating, horizontally centered capsule inside the top panel. It should feel compact and detached from the screen edge. |
 | **Notch** | A top-attached island with a cut-out/notch silhouette, visually integrated with the top edge. Expanded content grows downward. |
 
 Requirements for both layouts:
@@ -85,11 +127,11 @@ Features are grouped by priority. A checkbox is a development task, not a statem
 ### P1 — Media and desktop activity
 
 - [x] Detect active media players through MPRIS over the session D-Bus.
-- [ ] Display album artwork alongside track title, artist, and player identity. Track title, artist, and player identity are implemented; artwork remains pending.
+- [ ] Display album artwork alongside track title, artist, and player identity. Implemented; artwork (Notch two-column view) still needs runtime verification. Player identity is shown in the Pill view only.
 - [x] Add previous, play/pause, and next controls (only when the player advertises the capability).
 - [x] Show elapsed / total playback time for tracks with duration metadata.
 - [x] Add relative seek controls (±10 seconds) when the player advertises `CanSeek`.
-- [x] Handle multiple media players predictably: prefer a playing player, then a paused player, then the first discovered player. Show the selected player's identity in the expanded view.
+- [x] Handle multiple media players predictably: prefer a playing player, then a paused player, then the first discovered player. Show the selected player's identity in the expanded Pill view.
 - [x] Preview the latest GNOME notification in the expanded island without replacing the native notification.
 - [ ] Show transient system activity where supported: volume, brightness, charging state, low battery, and connectivity changes. Battery percentage/charging state and NetworkManager connectivity are implemented; volume/brightness OSD activity remains pending.
 - [ ] Ensure activity previews do not steal focus or interrupt typing.
@@ -178,10 +220,11 @@ Avoid a single giant file or a monolithic actor that handles every provider.
 ### Current validation status
 
 - **Environment reported by user:** GNOME Shell 51.1 on Wayland.
-- **Manually verified by user:** Preferences theme selection and Black, Custom color, and Liquid Glass appearance options.
-- **Implemented but not yet runtime-verified:** MPRIS player discovery, capability-aware Play/Pause/Next/Previous controls, relative seeking, notification previews, UPower battery state, and NetworkManager connectivity.
-- **Automated checks:** Not run in this implementation update.
-- **Not yet verified:** X11, other GNOME Shell versions, album artwork, volume/brightness OSD activity, and multi-monitor behavior.
+- **Manually verified by user:** theme selection and the Black, Custom color, and Liquid Glass options (before the Notch was redrawn with Cairo).
+- **Seen in user screenshots:** one-line compact view, Notch shape, single-column expanded Notch with date, notification, and battery/network cards, and track details in the expanded Pill (earlier version).
+- **Not yet runtime-verified:** two-column Notch with media, album art download, current media button icons and actions, sharp-text sizing, font size preference, X11, other GNOME Shell versions, and multi-monitor behavior.
+- **Not implemented:** volume/brightness activity and calendar events.
+- **Checks run during development:** JavaScript syntax checks, strict schema compilation, and temporary mock-based logic tests (not included in the repository).
 
 ## 8. Quality, testing, and acceptance criteria
 
