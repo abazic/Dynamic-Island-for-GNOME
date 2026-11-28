@@ -7,6 +7,11 @@
       <summary>Island layout</summary>
       <description>Choose between the floating Pill and top-attached Notch layouts.</description>
     </key>
+    <key name="always-show" type="b">
+      <default>true</default>
+      <summary>Always show</summary>
+      <description>Keep the Dynamic Island visible on the desktop.</description>
+    </key>
     <key name="expand-on-hover" type="b">
       <default>true</default>
       <summary>Expand on hover</summary>
