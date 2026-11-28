@@ -59,7 +59,7 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
 
         const themeRow = new Adw.ComboRow({
             title: 'Theme',
-            subtitle: 'Choose the island background style.',
+            subtitle: 'Liquid Glass uses Blur my Shell’s Popups blur pipeline.',
             model: Gtk.StringList.new(['Black', 'Custom color', 'Liquid glass']),
         });
 
@@ -90,6 +90,10 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         settings.connect('changed::custom-color', () => {
             if (colorRow.text !== settings.get_string('custom-color'))
                 colorRow.text = settings.get_string('custom-color');
+        });
+        colorRow.visible = themeRow.selected === 1;
+        themeRow.connect('notify::selected', () => {
+            colorRow.visible = themeRow.selected === 1;
         });
         appearanceGroup.add(colorRow);
         page.add(appearanceGroup);
