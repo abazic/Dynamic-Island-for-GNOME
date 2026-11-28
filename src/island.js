@@ -7,6 +7,7 @@ import { MprisController } from './mpris.js';
 import { SystemStatusMonitor } from './system-status.js';
 import { AlbumArtView } from './album-art.js';
 import { CountdownTimer } from './timer.js';
+import { CavaVisualizer } from './audio-visualizer.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -74,6 +75,12 @@ export class DynamicIsland {
         this._mediaProgressSource = 0;
         this._timer = new CountdownTimer(() => this._updateTimer(), () => Main.notify('Timer finished', 'Your countdown is complete.'));
         this._timer.setDuration(300);
+        this._visualizer = new CavaVisualizer(bars => {
+            this._visualizerBars = bars;
+            this._miniVisualizer?.queue_repaint();
+            this._trackVisualizer?.queue_repaint();
+        });
+        this._visualizerBars = Array(24).fill(0);
     }
 
     _connectSignal(object, signal, callback) {
@@ -128,6 +135,8 @@ export class DynamicIsland {
 
         this._header.add_child(this._miniCover);
         this._header.add_child(this._primaryLabel);
+        this._miniVisualizer = this._makeVisualizer('dynamic-island-mini-visualizer');
+        this._header.add_child(this._miniVisualizer);
         this._header.add_child(this._clockLabel);
         this._headerSettingsButton = this._makeSettingsButton(); 
         this._header.add_child(this._headerSettingsButton);
@@ -191,6 +200,8 @@ export class DynamicIsland {
         this._trackText.add_child(this._mediaTitle);
         this._trackText.add_child(this._mediaPlayer);
         this._trackText.add_child(this._mediaArtist);
+        this._trackVisualizer = this._makeVisualizer('dynamic-island-track-visualizer');
+        this._trackText.add_child(this._trackVisualizer);
         this._trackRow.add_child(this._cover);
         this._trackRow.add_child(this._trackText);
         this._content.add_child(this._trackRow);
@@ -386,6 +397,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::media-enabled',
             () => this._updateMedia());
+        this._connectSignal(this._settings, 'changed::audio-visualizer-enabled',
+            () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::hide-placeholder-text',
             () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::notifications-enabled',
@@ -457,6 +470,36 @@ export class DynamicIsland {
         });
         button.connect('clicked', () => this._openPreferences?.());
         return button;
+    }
+
+    _makeVisualizer(styleClass) {
+        const area = new St.DrawingArea({
+            style_class: styleClass,
+            reactive: false,
+        });
+        area.set_size(72, 18);
+        area.connect('repaint', actor => this._paintVisualizer(actor));
+        return area;
+    }
+
+    _paintVisualizer(area) {
+        const [width, height] = area.get_surface_size();
+        if (width <= 0 || height <= 0)
+            return;
+        const cr = area.get_context();
+        const bars = this._visualizerBars ?? [];
+        const count = bars.length;
+        const gap = 2;
+        const barWidth = Math.max(1, (width - gap * (count - 1)) / count);
+        cr.setSourceRGBA(0.48, 0.88, 0.72, 0.95);
+        for (let i = 0; i < count; i++) {
+            const value = Math.max(0, Math.min(1, bars[i] ?? 0));
+            const barHeight = Math.max(2, value * height);
+            const x = i * (barWidth + gap);
+            cr.rectangle(x, (height - barHeight) / 2, barWidth, barHeight);
+        }
+        cr.fill();
+        cr.$dispose();
     }
 
     _makeCard() {
@@ -596,6 +639,11 @@ export class DynamicIsland {
         const available = Boolean(state);
         const enabled = this._settings.get_boolean('media-enabled');
         const showMedia = available && enabled;
+        const visualizerEnabled = this._settings.get_boolean('audio-visualizer-enabled');
+        const visualizerActive = showMedia && visualizerEnabled && state.status === 'Playing';
+        this._visualizer?.setActive(visualizerActive);
+        this._miniVisualizer.visible = visualizerActive && !this._expanded;
+        this._trackVisualizer.visible = visualizerActive && this._expanded && this._isWideLayout();
         // Compact mode has room for one line only, so the track title
         // replaces the header text and the other rows stay hidden.
         this._miniCover.visible = showMedia && !this._expanded;
@@ -904,6 +952,8 @@ export class DynamicIsland {
             source.disconnect(id);
         this._notificationSignals = [];
 
+        this._visualizer?.destroy();
+        this._visualizer = null;
         this._timer?.destroy();
         this._timer = null;
         this._mpris?.destroy();
@@ -927,6 +977,9 @@ export class DynamicIsland {
         }
 
         this._content = null;
+        this._miniVisualizer = null;
+        this._trackVisualizer = null;
+        this._visualizerBars = null;
         this._headerSettingsButton = null;
         this._sideSettingsButton = null;
         this._openPreferences = null;
