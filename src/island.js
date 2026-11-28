@@ -7,6 +7,22 @@ import { SystemStatusMonitor } from './system-status.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+// Black body with concave "shoulders" that flare into the screen edge.
+// St CSS cannot draw inverted corners, so the notch is painted with Cairo.
+function drawNotch(cr, w, h, flare, radius, [red, green, blue, alpha]) {
+    cr.moveTo(0, 0);
+    cr.arc(0, flare, flare, -Math.PI / 2, 0);
+    cr.lineTo(flare, h - radius);
+    cr.arcNegative(flare + radius, h - radius, radius, Math.PI, Math.PI / 2);
+    cr.lineTo(w - flare - radius, h);
+    cr.arcNegative(w - flare - radius, h - radius, radius, Math.PI / 2, 0);
+    cr.lineTo(w - flare, flare);
+    cr.arc(w, flare, flare, Math.PI, 3 * Math.PI / 2);
+    cr.closePath();
+    cr.setSourceRGBA(red, green, blue, alpha);
+    cr.fill();
+}
+
 export class DynamicIsland {
     constructor(settings) {
         this._settings = settings;
@@ -40,6 +56,7 @@ export class DynamicIsland {
         this._content = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'dynamic-island-content',
+            x_expand: true,
         });
 
         this._header = new St.BoxLayout({
@@ -110,7 +127,44 @@ export class DynamicIsland {
         });
         this._content.add_child(this._systemLabel);
         this._content.add_child(this._mediaControls);
-        this._button.set_child(this._content);
+
+        // Right column of the expanded notch.
+        this._dateBox = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'dynamic-island-date',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._weekdayLabel = new St.Label({
+            style_class: 'dynamic-island-weekday',
+            x_align: Clutter.ActorAlign.END,
+        });
+        this._dayLabel = new St.Label({
+            style_class: 'dynamic-island-day',
+            x_align: Clutter.ActorAlign.END,
+        });
+        this._dateBox.add_child(this._weekdayLabel);
+        this._dateBox.add_child(this._dayLabel);
+
+        this._body = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            style_class: 'dynamic-island-body',
+            x_expand: true,
+            y_expand: true,
+        });
+        this._body.add_child(this._content);
+        this._body.add_child(this._dateBox);
+
+        this._background = new St.DrawingArea({ x_expand: true, y_expand: true });
+        this._background.connect('repaint', area => this._paintNotch(area));
+
+        const stack = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            x_expand: true,
+            y_expand: true,
+        });
+        stack.add_child(this._background);
+        stack.add_child(this._body);
+        this._button.set_child(stack);
 
         this._button.connect('clicked', () => this._toggleExpanded());
         this._button.connect('key-press-event', (_actor, event) => {
@@ -231,7 +285,8 @@ export class DynamicIsland {
         if (state?.network)
             parts.push(state.network);
         this._systemLabel.text = parts.join(' · ');
-        this._systemLabel.visible = enabled && this._expanded && parts.length > 0;
+        this._systemLabel.visible = enabled && this._expanded && parts.length > 0
+            && this._settings.get_string('layout') !== 'notch';
     }
 
     _makeMediaButton(iconName, accessibleName, callback) {
@@ -330,7 +385,27 @@ export class DynamicIsland {
         if (!animated)
             this._button.add_style_class_name('dynamic-island-no-animation');
 
-        if (theme === 'custom') {
+        const isNotch = layout === 'notch';
+        const wide = isNotch && this._expanded;
+        this._background.visible = isNotch;
+        this._header.visible = !wide;
+        this._dateBox.visible = wide;
+        this._mediaControls.x_align = wide ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
+        if (wide)
+            this._body.add_style_class_name('dynamic-island-body-wide');
+        else
+            this._body.remove_style_class_name('dynamic-island-body-wide');
+
+        if (isNotch) {
+            // The Cairo layer paints the color; no rectangular CSS background or blur.
+            const hex = /^#[0-9a-fA-F]{6}$/.test(customColor) ? customColor : '#202020';
+            this._notchColor = theme === 'custom'
+                ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).concat(1)
+                : theme === 'liquid-glass'
+                    ? [28 / 255, 28 / 255, 32 / 255, 0.38]
+                    : [0, 0, 0, 1];
+            this._background.queue_repaint();
+        } else if (theme === 'custom') {
             const safeColor = /^#[0-9a-fA-F]{6}$/.test(customColor)
                 ? customColor
                 : '#202020';
@@ -364,26 +439,40 @@ export class DynamicIsland {
 
         const layout = this._settings.get_string('layout');
         const scale = this._settings.get_int('size') / 100;
-        const width = this._expanded ? 360 : (layout === 'notch' ? 300 : 220);
-        const height = layout === 'notch' ? 42 : 44;
+        const isNotch = layout === 'notch';
+        const width = this._expanded ? (isNotch ? 560 : 360) : (isNotch ? 300 : 220);
+        const height = isNotch ? (this._expanded ? 160 : 42) : 44;
         const x = monitor.x + Math.max(0, Math.round((monitor.width - width * scale) / 2));
         // Notch sticks to the screen edge; Pill is centered inside the top panel.
         const pillOffset = Math.max(0, Math.round((Main.panel.height - height * scale) / 2));
         const y = monitor.y + (layout === 'notch' ? 0 : pillOffset);
 
         const align = this._expanded ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
-        this._content.x_align = align;
+        this._body.x_align = align;
+        this._body.y_align = align;
         this._content.y_align = align;
 
-        // -1 lets the expanded island grow to fit its content.
-        this._button.set_size(width, this._expanded ? -1 : height);
+        // -1 lets the expanded pill grow to fit its content.
+        this._button.set_size(width, this._expanded && !isNotch ? -1 : height);
         this._button.set_scale(scale, scale);
         this._button.set_position(x, y);
+    }
+
+    _paintNotch(area) {
+        const [width, height] = area.get_surface_size();
+        const cr = area.get_context();
+        const [flare, radius] = this._expanded ? [16, 26] : [10, 16];
+        drawNotch(cr, width, height, flare, radius, this._notchColor ?? [0, 0, 0, 1]);
+        cr.$dispose();
     }
 
     _updateClock() {
         if (!this._clockLabel)
             return;
+
+        const now = GLib.DateTime.new_now_local();
+        this._weekdayLabel.text = now.format('%a').toUpperCase();
+        this._dayLabel.text = String(now.get_day_of_month());
 
         const visible = this._settings.get_boolean('show-clock');
         this._clockLabel.visible = visible;
@@ -432,6 +521,11 @@ export class DynamicIsland {
         }
 
         this._content = null;
+        this._body = null;
+        this._background = null;
+        this._dateBox = null;
+        this._weekdayLabel = null;
+        this._dayLabel = null;
         this._header = null;
         this._primaryLabel = null;
         this._clockLabel = null;
