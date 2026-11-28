@@ -97,6 +97,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::always-show',
             () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::size',
+            () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::show-clock',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
@@ -162,12 +164,15 @@ export class DynamicIsland {
             return;
 
         const layout = this._settings.get_string('layout');
+        const scale = this._settings.get_int('size') / 100;
         const width = this._expanded ? 360 : (layout === 'notch' ? 300 : 220);
         const height = this._expanded ? 104 : (layout === 'notch' ? 42 : 44);
-        const x = Math.max(0, Math.round((global.stage.width - width) / 2));
+        const scaledWidth = width * scale;
+        const x = Math.max(0, Math.round((global.stage.width - scaledWidth) / 2));
         const y = layout === 'notch' ? 0 : 8;
 
         this._button.set_size(width, height);
+        this._button.set_scale(scale, scale);
         this._button.set_position(x, y);
     }
 
