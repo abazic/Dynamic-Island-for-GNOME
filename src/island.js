@@ -450,6 +450,29 @@ export class DynamicIsland {
         return button;
     }
 
+    _getMediaArtwork(state) {
+        // MPRIS artUrl is the album cover for tracks. For ordinary web media,
+        // prefer the source site's favicon so video thumbnails do not masquerade
+        // as album artwork.
+        const hasTrackMetadata = Boolean(state.artist || state.album);
+        if (hasTrackMetadata && state.artUrl)
+            return state.artUrl;
+
+        if (state.sourceUrl) {
+            try {
+                const uri = GLib.Uri.parse(state.sourceUrl, GLib.UriFlags.NONE);
+                const scheme = uri.get_scheme();
+                const host = uri.get_host();
+                if ((scheme === 'https' || scheme === 'http') && host)
+                    return `${scheme}://${host}/favicon.ico`;
+            } catch (e) {
+                console.warn(`Dynamic Island: cannot parse media source URL: ${e.message}`);
+            }
+        }
+
+        return state.artUrl || '';
+    }
+
     _updateMedia() {
         if (!this._mediaTitle)
             return;
@@ -484,10 +507,11 @@ export class DynamicIsland {
             return;
         }
         this._mediaTitle.text = state.title;
-        if (this._coverUrl !== state.artUrl) {
-            this._coverUrl = state.artUrl;
-            this._cover.setArt(state.artUrl);
-            this._miniCover.setArt(state.artUrl);
+        const artworkUrl = this._getMediaArtwork(state);
+        if (this._coverUrl !== artworkUrl) {
+            this._coverUrl = artworkUrl;
+            this._cover.setArt(artworkUrl);
+            this._miniCover.setArt(artworkUrl);
         }
         this._mediaPlayer.text = state.identity;
         const elapsed = Math.max(0, Math.floor(state.position / 1000000));
