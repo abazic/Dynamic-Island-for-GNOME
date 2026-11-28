@@ -35,7 +35,6 @@ export class DynamicIsland {
         this._systemState = null;
         this._notificationSignals = [];
         this._mediaProgressSource = 0;
-        this._mediaControlClicked = false;
     }
 
     _connectSignal(object, signal, callback) {
@@ -44,7 +43,7 @@ export class DynamicIsland {
     }
 
     enable() {
-        this._button = new St.Button({
+        this._button = new St.Widget({
             style_class: 'dynamic-island',
             can_focus: true,
             track_hover: true,
@@ -177,12 +176,14 @@ export class DynamicIsland {
         stack.add_child(this._body);
         this._button.set_child(stack);
 
-        this._button.connect('clicked', () => {
-            // Media buttons are nested inside the island actor. Their click also
-            // bubbles to this parent St.Button, so don't treat it as an expand toggle.
-            if (this._mediaControlClicked)
-                return;
+        this._button.connect('button-press-event', (_actor, event) => {
+            // The island is a neutral St.Widget, not a St.Button. Child media
+            // buttons consume their own clicks; only clicks reaching this actor
+            // toggle the expanded surface.
+            if (event.get_button() !== 1)
+                return Clutter.EVENT_PROPAGATE;
             this._toggleExpanded();
+            return Clutter.EVENT_STOP;
         });
         this._button.connect('key-press-event', (_actor, event) => {
             if (event.get_key_symbol() === Clutter.KEY_Escape && this._expanded) {
@@ -313,14 +314,7 @@ export class DynamicIsland {
             accessible_name: accessibleName,
             child: new St.Icon({ icon_name: iconName, icon_size: 16 }),
         });
-        button.connect('clicked', () => {
-            this._mediaControlClicked = true;
-            callback();
-            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                this._mediaControlClicked = false;
-                return GLib.SOURCE_REMOVE;
-            });
-        });
+        button.connect('clicked', callback);
         return button;
     }
 
