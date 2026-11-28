@@ -4,7 +4,7 @@ import { DynamicIsland } from './src/island.js';
 export default class DynamicIslandExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        this._island = new DynamicIsland(this._settings);
+        this._island = new DynamicIsland(this._settings, () => this.openPreferences());
         this._island.enable();
     }
 
