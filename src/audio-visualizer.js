@@ -57,7 +57,7 @@ export class CavaVisualizer {
                 'monstercat = 0',
                 'waves = 0',
                 '',
-            ].join('\\n');
+            ].join('\n');
             Gio.File.new_for_path(this._configPath).replace_contents(
                 config, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null
             );
