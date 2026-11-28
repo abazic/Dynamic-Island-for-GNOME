@@ -2,14 +2,15 @@
 
 A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims to bring the most useful ideas from [dynamic-pill](https://github.com/abazic/dynamic-pill) and [DynamicWin](https://github.com/FlorianButz/DynamicWin) to the GNOME desktop, with a simpler Preferences experience and two distinct visual layouts: **Pill** and **Notch**.
 
-> **Project status:** Early working implementation. Pill and Notch layouts, Preferences, themes, media controls, notification previews, and system status are implemented. Timers, calendar, and Bluetooth remain planned work.
+> **Project status:** Early working implementation. Pill and Notch layouts, Preferences, themes, media controls, notification previews, system status, a countdown timer, and clock display are implemented. Multi-timer management, stopwatch, calendar, and Bluetooth remain planned work.
 
 ### Implemented
 
 - GNOME Shell extension skeleton with Preferences and GSettings.
 - Pill and Notch layout selection, island size (70%–150%), and font size (80%–150%), both in 5% steps.
 - Appearance themes: **Black** (default), **Custom color** (six-digit HEX), and **Liquid Glass**.
-- Always show, expand on hover, animations preference, and clock visibility / 12- or 24-hour format.
+- Always show, expand on hover, animations preference, and clock visibility / 12- or 24-hour format with optional seconds.
+- Expanded countdown timer with 1, 5, 10, and 15-minute presets, Start/Pause, Reset, and completion notification.
 - Compact view: one line with the track title (or "Dynamic Island") and the clock.
 - Media (MPRIS): title, artist, album artwork, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.
 - Latest notification preview, battery state, and network connectivity.
@@ -61,6 +62,7 @@ journalctl -b /usr/bin/gnome-shell | grep -i -A5 "dynamic"
 - **Two-column layouts:** expanded Notch and media-enabled expanded Pill show album art, track details, and controls beside date and status cards.
 - **Media buttons:** solid built-in icons that do not depend on the icon theme; playback controls verified with Spotube over MPRIS.
 - **Album artwork:** compact and expanded artwork rendering follows the MPRIS `mpris:artUrl` supplied by the player.
+- **Timer and clock:** expanded Pill and Notch views include a countdown timer with quick presets; the clock supports optional seconds and 12/24-hour formatting.
 - **Layout fixes:** compact view limited to one line, content centered and filled correctly, Pill moved into the top panel, and primary-monitor positioning.
 
 ## 1. Product vision
@@ -143,9 +145,11 @@ Features are grouped by priority. A checkbox is a development task, not a statem
 
 ### P2 — Useful mini-apps and quick views
 
-- [ ] Multi-timer support: create, pause, resume, reset, rename, and remove timers.
+- [x] Single countdown timer with preset durations, pause/resume, reset, and completion notification.
+- [ ] Multi-timer support: create, pause, resume, reset, rename, and remove multiple independent timers.
 - [ ] Stopwatch with start, pause, lap, and reset actions.
-- [ ] Clock view with date and optional seconds.
+- [x] Expanded clock/date display with optional seconds.
+- [ ] Dedicated clock view with additional time-zone support.
 - [ ] Calendar view with today's date and upcoming events.
 - [ ] Bluetooth view showing adapter/device state and available battery information.
 - [ ] System status view for battery, network, and audio state.
@@ -228,7 +232,7 @@ Avoid a single giant file or a monolithic actor that handles every provider.
 - **Manually verified by user:** GNOME Shell 51.1 on Wayland; Black, Custom color, and Liquid Glass themes; media playback controls with Spotube; and album artwork rendering from Spotube's MPRIS `mpris:artUrl`.
 - **Seen in user screenshots:** one-line compact view, Notch shape, single-column expanded Notch with date, notification, and battery/network cards, and track details in the expanded Pill (earlier version).
 - **Not yet runtime-verified:** two-column Notch layout in all feature combinations, sharp-text sizing, font size preference, X11, other GNOME Shell versions, and multi-monitor behavior.
-- **Not implemented:** volume/brightness activity and calendar events.
+- **Not implemented:** multi-timer management, stopwatch, volume/brightness activity, and calendar events.
 - **Checks run during development:** JavaScript syntax checks, strict schema compilation, and temporary mock-based logic tests (not included in the repository).
 
 ## 8. Quality, testing, and acceptance criteria
