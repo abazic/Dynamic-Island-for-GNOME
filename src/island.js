@@ -362,7 +362,7 @@ export class DynamicIsland {
         }));
         this._previousButton.visible = state.canGoPrevious;
         this._nextButton.visible = state.canGoNext;
-        this._playButton.visible = state.canPlay || state.canPause;
+        this._playButton.visible = state.status === 'Playing' ? state.canPause : state.canPlay;
         this._seekBackButton.visible = state.canSeek;
         this._seekForwardButton.visible = state.canSeek;
     }
