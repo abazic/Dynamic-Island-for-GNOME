@@ -44,6 +44,11 @@
       <summary>Media controls</summary>
       <description>Show active MPRIS media players and playback controls.</description>
     </key>
+    <key name="hide-placeholder-text" type="b">
+      <default>false</default>
+      <summary>Hide Dynamic Island placeholder text</summary>
+      <description>Hide the compact placeholder label when no media is active.</description>
+    </key>
     <key name="always-show" type="b">
       <default>true</default>
       <summary>Always show</summary>
