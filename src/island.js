@@ -174,7 +174,7 @@ export class DynamicIsland {
         });
         stack.add_child(this._background);
         stack.add_child(this._body);
-        this._button.set_child(stack);
+        this._button.add_child(stack);
 
         this._button.connect('button-press-event', (_actor, event) => {
             // The island is a neutral St.Widget, not a St.Button. Child media
