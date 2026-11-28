@@ -44,6 +44,42 @@
       <summary>CAVA audio visualizer</summary>
       <description>Show live audio spectrum bars while MPRIS media is playing; requires CAVA.</description>
     </key>
+
+    <key name="audio-visualizer-model" type="s">
+      <default>'bars'</default>
+      <summary>CAVA visualizer model</summary>
+      <description>Choose bars, mirrored, wave, or spectrum rendering.</description>
+    </key>
+    <key name="audio-visualizer-bars" type="i">
+      <default>24</default>
+      <range min="8" max="48"/>
+      <summary>CAVA bar count</summary>
+      <description>Number of spectrum bars.</description>
+    </key>
+    <key name="audio-visualizer-sensitivity" type="i">
+      <default>100</default>
+      <range min="50" max="200"/>
+      <summary>CAVA sensitivity</summary>
+      <description>Audio input sensitivity.</description>
+    </key>
+    <key name="audio-visualizer-framerate" type="i">
+      <default>30</default>
+      <range min="15" max="60"/>
+      <summary>CAVA frame rate</summary>
+      <description>Visualizer frame rate.</description>
+    </key>
+    <key name="audio-visualizer-smoothing" type="i">
+      <default>35</default>
+      <range min="0" max="100"/>
+      <summary>CAVA smoothing</summary>
+      <description>Noise reduction smoothing level.</description>
+    </key>
+    <key name="audio-visualizer-height" type="i">
+      <default>18</default>
+      <range min="12" max="40"/>
+      <summary>CAVA visualizer height</summary>
+      <description>Height of the visualizer drawing area.</description>
+    </key>
     <key name="media-enabled" type="b">
       <default>true</default>
       <summary>Media controls</summary>
