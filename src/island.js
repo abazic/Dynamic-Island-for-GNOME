@@ -562,6 +562,7 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-theme-black');
         }
 
+        this._applySize(this._settings.get_int('size') / 100);
         this._updateMedia();
         this._updateNotification();
         this._updateSystemStatus();
@@ -572,6 +573,29 @@ export class DynamicIsland {
             : '';
 
         this._updatePosition();
+    }
+
+    // Size fonts and icons for real. Scaling the actor with set_scale() stretches
+    // already-rendered text and makes it blurry.
+    _applySize(scale) {
+        const px = value => Math.round(value * scale);
+        const fonts = [
+            [this._primaryLabel, 13], [this._clockLabel, 12], [this._sideClock, 12],
+            [this._detailLabel, 12], [this._mediaTitle, 13], [this._mediaPlayer, 11],
+            [this._mediaArtist, 12], [this._notificationLabel, 12], [this._systemLabel, 12],
+            [this._weekdayLabel, 13], [this._dayLabel, 24],
+        ];
+        for (const card of [this._notificationCard, this._systemCard])
+            fonts.push([card.title, 13], [card.body, 12]);
+        for (const [label, size] of fonts)
+            label.set_style(`font-size: ${px(size)}px;`);
+
+        for (const button of [this._seekBackButton, this._previousButton,
+            this._nextButton, this._seekForwardButton])
+            button.child.icon_size = px(22);
+        this._playButton.child.icon_size = px(28);
+        this._cover.icon_size = px(56);
+        this._sideBox.set_style(`width: ${px(200)}px;`);
     }
 
     _updatePosition() {
@@ -588,7 +612,10 @@ export class DynamicIsland {
         const expandedWidth = isNotch && this._twoColumns ? 560 : 360;
         const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
         const height = isNotch ? (this._expanded ? 160 : 42) : 44;
-        const x = monitor.x + Math.max(0, Math.round((monitor.width - width * scale) / 2));
+        const scaledWidth = Math.round(width * scale);
+        // Keep the expanded notch tall enough for its two columns at small sizes.
+        const scaledHeight = Math.max(Math.round(height * scale), isNotch && this._expanded ? 136 : 0);
+        const x = monitor.x + Math.max(0, Math.round((monitor.width - scaledWidth) / 2));
         // Notch sticks to the screen edge; Pill is centered inside the top panel.
         const pillOffset = Math.max(0, Math.round((Main.panel.height - height * scale) / 2));
         const y = monitor.y + (layout === 'notch' ? 0 : pillOffset);
@@ -599,15 +626,15 @@ export class DynamicIsland {
         this._content.y_align = align;
 
         // -1 lets the expanded pill grow to fit its content.
-        this._button.set_size(width, this._expanded && !isNotch ? -1 : height);
-        this._button.set_scale(scale, scale);
+        this._button.set_size(scaledWidth, this._expanded && !isNotch ? -1 : scaledHeight);
         this._button.set_position(x, y);
     }
 
     _paintNotch(area) {
         const [width, height] = area.get_surface_size();
         const cr = area.get_context();
-        const [flare, radius] = this._expanded ? [16, 26] : [10, 16];
+        const scale = this._settings.get_int('size') / 100;
+        const [flare, radius] = (this._expanded ? [16, 26] : [10, 16]).map(v => v * scale);
         drawNotch(cr, width, height, flare, radius, this._notchColor ?? [0, 0, 0, 1]);
         cr.$dispose();
     }
