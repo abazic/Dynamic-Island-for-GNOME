@@ -13,6 +13,11 @@ export class DynamicIsland {
         this._destroyed = false;
     }
 
+    _connectSignal(object, signal, callback) {
+        const id = object.connect(signal, callback);
+        this._signals.push({ object, id });
+    }
+
     enable() {
         this._button = new St.Button({
             style_class: 'dynamic-island',
@@ -77,13 +82,16 @@ export class DynamicIsland {
             trackFullscreen: false,
         });
 
-        this._signals.push(
-            Main.layoutManager.connect('monitors-changed', () => this._updatePosition()),
-            this._settings.connect('changed::layout', () => this._updateAppearance()),
-            this._settings.connect('changed::animations', () => this._updateAppearance()),
-            this._settings.connect('changed::show-clock', () => this._updateClock()),
-            this._settings.connect('changed::use-24h', () => this._updateClock())
-        );
+        this._connectSignal(Main.layoutManager, 'monitors-changed',
+            () => this._updatePosition());
+        this._connectSignal(this._settings, 'changed::layout',
+            () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::animations',
+            () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::show-clock',
+            () => this._updateClock());
+        this._connectSignal(this._settings, 'changed::use-24h',
+            () => this._updateClock());
 
         this._updateAppearance();
         this._updateClock();
@@ -178,8 +186,8 @@ export class DynamicIsland {
             this._clockSource = 0;
         }
 
-        for (const signal of this._signals)
-            signal.object?.disconnect(signal.id);
+        for (const { object, id } of this._signals)
+            object.disconnect(id);
         this._signals = [];
 
         if (this._button) {
