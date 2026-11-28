@@ -7,6 +7,12 @@
       <summary>Island layout</summary>
       <description>Choose between the floating Pill and top-attached Notch layouts.</description>
     </key>
+    <key name="size" type="i">
+      <default>100</default>
+      <range min="70" max="150"/>
+      <summary>Island size</summary>
+      <description>Scale the island from 70% to 150%.</description>
+    </key>
     <key name="always-show" type="b">
       <default>true</default>
       <summary>Always show</summary>
