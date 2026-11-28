@@ -1,0 +1,197 @@
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+export class DynamicIsland {
+    constructor(settings) {
+        this._settings = settings;
+        this._expanded = false;
+        this._signals = [];
+        this._clockSource = 0;
+        this._destroyed = false;
+    }
+
+    enable() {
+        this._button = new St.Button({
+            style_class: 'dynamic-island',
+            can_focus: true,
+            track_hover: true,
+            reactive: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.START,
+            accessible_name: 'Dynamic Island',
+        });
+
+        this._content = new St.BoxLayout({
+            vertical: true,
+            style_class: 'dynamic-island-content',
+        });
+
+        this._header = new St.BoxLayout({
+            vertical: false,
+            style_class: 'dynamic-island-header',
+            x_expand: true,
+        });
+
+        this._primaryLabel = new St.Label({
+            text: 'Dynamic Island',
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'dynamic-island-primary',
+        });
+
+        this._clockLabel = new St.Label({
+            text: '',
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'dynamic-island-clock',
+        });
+
+        this._header.add_child(this._primaryLabel);
+        this._header.add_child(this._clockLabel);
+
+        this._detailLabel = new St.Label({
+            text: 'Your activities will appear here.',
+            style_class: 'dynamic-island-details',
+            x_expand: true,
+        });
+
+        this._content.add_child(this._header);
+        this._content.add_child(this._detailLabel);
+        this._button.set_child(this._content);
+
+        this._button.connect('clicked', () => this._toggleExpanded());
+        this._button.connect('enter-event', () => {
+            if (this._settings.get_boolean('expand-on-hover'))
+                this._setExpanded(true);
+            return Clutter.EVENT_PROPAGATE;
+        });
+        this._button.connect('leave-event', () => {
+            if (this._settings.get_boolean('expand-on-hover'))
+                this._setExpanded(false);
+            return Clutter.EVENT_PROPAGATE;
+        });
+
+        Main.layoutManager.addChrome(this._button, {
+            affectsStruts: false,
+            trackFullscreen: false,
+        });
+
+        this._signals.push(
+            Main.layoutManager.connect('monitors-changed', () => this._updatePosition()),
+            this._settings.connect('changed::layout', () => this._updateAppearance()),
+            this._settings.connect('changed::animations', () => this._updateAppearance()),
+            this._settings.connect('changed::show-clock', () => this._updateClock()),
+            this._settings.connect('changed::use-24h', () => this._updateClock())
+        );
+
+        this._updateAppearance();
+        this._updateClock();
+        this._clockSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            if (this._destroyed)
+                return GLib.SOURCE_REMOVE;
+            this._updateClock();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _toggleExpanded() {
+        this._setExpanded(!this._expanded);
+    }
+
+    _setExpanded(expanded) {
+        if (this._expanded === expanded)
+            return;
+
+        this._expanded = expanded;
+        this._updateAppearance();
+    }
+
+    _updateAppearance() {
+        if (!this._button)
+            return;
+
+        const layout = this._settings.get_string('layout');
+        const animated = this._settings.get_boolean('animations');
+
+        this._button.remove_style_class_name('dynamic-island-pill');
+        this._button.remove_style_class_name('dynamic-island-notch');
+        this._button.remove_style_class_name('dynamic-island-expanded');
+        this._button.remove_style_class_name('dynamic-island-no-animation');
+
+        this._button.add_style_class_name(
+            layout === 'notch' ? 'dynamic-island-notch' : 'dynamic-island-pill'
+        );
+
+        if (this._expanded)
+            this._button.add_style_class_name('dynamic-island-expanded');
+        if (!animated)
+            this._button.add_style_class_name('dynamic-island-no-animation');
+
+        this._detailLabel.visible = this._expanded;
+        this._detailLabel.text = this._expanded
+            ? (layout === 'notch'
+                ? 'Notch layout · Expanded view'
+                : 'Pill layout · Expanded view')
+            : '';
+
+        this._updatePosition();
+    }
+
+    _updatePosition() {
+        if (!this._button)
+            return;
+
+        const layout = this._settings.get_string('layout');
+        const width = this._expanded ? 360 : (layout === 'notch' ? 300 : 220);
+        const height = this._expanded ? 104 : (layout === 'notch' ? 42 : 44);
+        const x = Math.max(0, Math.round((global.stage.width - width) / 2));
+        const y = layout === 'notch' ? 0 : 8;
+
+        this._button.set_size(width, height);
+        this._button.set_position(x, y);
+    }
+
+    _updateClock() {
+        if (!this._clockLabel)
+            return;
+
+        const visible = this._settings.get_boolean('show-clock');
+        this._clockLabel.visible = visible;
+
+        if (!visible)
+            return;
+
+        const use24h = this._settings.get_boolean('use-24h');
+        this._clockLabel.text = new Intl.DateTimeFormat(undefined, {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: !use24h,
+        }).format(new Date());
+    }
+
+    destroy() {
+        this._destroyed = true;
+
+        if (this._clockSource) {
+            GLib.Source.remove(this._clockSource);
+            this._clockSource = 0;
+        }
+
+        for (const signal of this._signals)
+            signal.object?.disconnect(signal.id);
+        this._signals = [];
+
+        if (this._button) {
+            Main.layoutManager.removeChrome(this._button);
+            this._button.destroy();
+            this._button = null;
+        }
+
+        this._content = null;
+        this._header = null;
+        this._primaryLabel = null;
+        this._clockLabel = null;
+        this._detailLabel = null;
+    }
+}
