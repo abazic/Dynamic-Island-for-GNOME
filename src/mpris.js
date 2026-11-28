@@ -166,9 +166,13 @@ export class MprisController {
 
     playPause() {
         const state = this.getState();
-        if (!state || !(state.canPlay || state.canPause))
+        if (!state)
             return false;
-        return this._call('PlayPause');
+        // Use Play/Pause separately so the command matches the advertised
+        // capability instead of assuming every player implements PlayPause.
+        if (state.status === 'Playing')
+            return this._call('Pause', null, 'CanPause');
+        return this._call('Play', null, 'CanPlay');
     }
 
     next() {
