@@ -52,7 +52,7 @@ export class CavaVisualizer {
                 `bars = ${this._settings.get_int('audio-visualizer-bars')}`,
                 `framerate = ${this._settings.get_int('audio-visualizer-framerate')}`,
                 `sensitivity = ${this._settings.get_int('audio-visualizer-sensitivity')}`,
-                'autosens = 1',
+                'autosens = 0',
                 '',
                 '[output]',
                 'method = raw',
