@@ -59,20 +59,20 @@ class AlbumArtView extends St.Widget {
                 this.setArt('');
                 return;
             }
-        } else if (!/^https?:\\/\\//i.test(url)) {
+        } else if (!/^https?:\/\//i.test(url)) {
             this.setArt('');
             return;
         }
 
-        const escapedUrl = url.replace(/\\\\/g, '\\\\\\\\').replace(/"/g, '\\\"')
-            .replace(/[\\r\\n]/g, '');
+        const escapedUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+            .replace(/[\r\n]/g, '');
         // Give the image layer the same fixed square allocation as its parent.
         // This prevents a taller visualizer sibling from stretching the cover.
         this._image.width = this.width;
         this._image.height = this.height;
 
         this._image.set_style(
-            `border-radius: 6px; background-size: cover; background-position: center; background-image: url("${escapedUrl}");`
+            \`border-radius: 6px; background-size: cover; background-position: center; background-image: url("\${escapedUrl}");\`
         );
         this._fallback.visible = false;
         this._image.visible = true;
