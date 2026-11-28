@@ -117,6 +117,11 @@
     spacing: 24px;
 }
 
+/* Keep the date row clear of the Pill's rounded right outline. */
+.dynamic-island-pill .dynamic-island-date {
+    padding-right: 10px;
+}
+
 .dynamic-island-weekday {
     color: #ff6961;
     font-size: 12px;
