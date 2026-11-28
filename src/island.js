@@ -241,14 +241,12 @@ export class DynamicIsland {
             if (event.get_button() !== 1)
                 return Clutter.EVENT_PROPAGATE;
 
-            // Button-press events from descendants can bubble to the island.
-            // Do not intercept media controls: St.Button needs the event to
-            // complete its own press/release sequence and emit "clicked".
-            for (let source = event.get_source(); source && source !== this._button;
-                source = source.get_parent()) {
-                if (source === this._mediaControls)
-                    return Clutter.EVENT_PROPAGATE;
-            }
+            // While expanded, let child controls receive the complete
+            // press/release sequence. Do not depend on event.get_source():
+            // on some Clutter event paths it may identify the island actor
+            // rather than the originating media button.
+            if (this._expanded)
+                return Clutter.EVENT_PROPAGATE;
 
             this._toggleExpanded();
             return Clutter.EVENT_STOP;
