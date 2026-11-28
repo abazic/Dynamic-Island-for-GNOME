@@ -14,6 +14,8 @@ export class DynamicIsland {
         this._clockSource = 0;
         this._destroyed = false;
         this._mediaState = null;
+        this._notificationState = null;
+        this._notificationSignals = [];
         this._mediaProgressSource = 0;
     }
 
@@ -93,6 +95,12 @@ export class DynamicIsland {
         this._mediaControls.add_child(this._nextButton);
         this._content.add_child(this._mediaTitle);
         this._content.add_child(this._mediaArtist);
+        this._notificationLabel = new St.Label({
+            text: '',
+            style_class: 'dynamic-island-details',
+            x_expand: true,
+        });
+        this._content.add_child(this._notificationLabel);
         this._content.add_child(this._mediaControls);
         this._button.set_child(this._content);
 
@@ -120,6 +128,10 @@ export class DynamicIsland {
             trackFullscreen: false,
         });
 
+        this._connectSignal(Main.messageTray, 'source-added', (_tray, source) => this._watchNotificationSource(source));
+        for (const source of Main.messageTray.sources ?? [])
+            this._watchNotificationSource(source);
+
         this._connectSignal(Main.layoutManager, 'monitors-changed',
             () => this._updatePosition());
         this._connectSignal(this._settings, 'changed::layout',
@@ -136,6 +148,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::media-enabled',
             () => this._updateMedia());
+        this._connectSignal(this._settings, 'changed::notifications-enabled',
+            () => this._updateNotification());
         this._connectSignal(this._settings, 'changed::show-clock',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
@@ -150,6 +164,7 @@ export class DynamicIsland {
         this._updateAppearance();
         this._updateClock();
         this._updateMedia();
+        this._updateNotification();
         this._mediaProgressSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             if (this._destroyed)
                 return GLib.SOURCE_REMOVE;
@@ -162,6 +177,30 @@ export class DynamicIsland {
             this._updateClock();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _watchNotificationSource(source) {
+        if (this._notificationSignals.some(item => item.source === source))
+            return;
+        const id = source.connect('notification-added', (_source, notification) => {
+            this._notificationState = {
+                title: String(notification.title ?? source.title ?? 'Notification'),
+                body: String(notification.bannerBodyText ?? notification.body ?? ''),
+            };
+            this._updateNotification();
+        });
+        this._notificationSignals.push({ source, id });
+    }
+
+    _updateNotification() {
+        if (!this._notificationLabel)
+            return;
+        const enabled = this._settings.get_boolean('notifications-enabled');
+        const notification = this._notificationState;
+        this._notificationLabel.visible = enabled && Boolean(notification) && this._expanded;
+        this._notificationLabel.text = notification
+            ? `${notification.title}${notification.body ? ': ' + notification.body : ''}`
+            : '';
     }
 
     _makeMediaButton(iconName, accessibleName, callback) {
@@ -265,8 +304,9 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-theme-black');
         }
 
-        this._detailLabel.visible = this._expanded && !this._mediaState;
+        this._detailLabel.visible = this._expanded && !this._mediaState && !this._notificationState;
         this._updateMedia();
+        this._updateNotification();
         this._detailLabel.text = this._expanded
             ? (layout === 'notch'
                 ? 'Notch layout · Expanded view'
@@ -319,6 +359,10 @@ export class DynamicIsland {
             this._mediaProgressSource = 0;
         }
 
+        for (const { source, id } of this._notificationSignals)
+            source.disconnect(id);
+        this._notificationSignals = [];
+
         this._mpris?.destroy();
         this._mpris = null;
 
@@ -344,6 +388,7 @@ export class DynamicIsland {
         this._detailLabel = null;
         this._mediaTitle = null;
         this._mediaArtist = null;
+        this._notificationLabel = null;
         this._mediaControls = null;
         this._previousButton = null;
         this._playButton = null;
