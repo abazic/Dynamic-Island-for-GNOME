@@ -168,6 +168,27 @@ export class MprisController {
         this._call('Previous');
     }
 
+    seekBy(offsetUsec) {
+        if (!this._active)
+            return;
+        const player = this._players.get(this._active);
+        const state = this.getState();
+        if (!player || !state?.canSeek)
+            return;
+        player.proxy.call(
+            'Seek',
+            new GLib.Variant('(x)', [offsetUsec]),
+            Gio.DBusCallFlags.NONE, -1, null,
+            (proxy, result) => {
+                try {
+                    proxy.call_finish(result);
+                } catch (e) {
+                    console.warn(`Dynamic Island: MPRIS relative seek failed: ${e.message}`);
+                }
+            }
+        );
+    }
+
     seek(positionUsec) {
         if (!this._active)
             return;
