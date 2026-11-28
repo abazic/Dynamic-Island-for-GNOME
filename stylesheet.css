@@ -111,6 +111,12 @@
     spacing: 24px;
 }
 
+/* Expanded Pill uses the same media + information columns without the notch shape. */
+.dynamic-island-pill .dynamic-island-body-wide {
+    padding: 8px 12px;
+    spacing: 24px;
+}
+
 .dynamic-island-weekday {
     color: #ff6961;
     font-size: 12px;
