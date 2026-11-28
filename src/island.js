@@ -2,6 +2,8 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import { MprisController } from './mpris.js';
+
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export class DynamicIsland {
@@ -11,6 +13,8 @@ export class DynamicIsland {
         this._signals = [];
         this._clockSource = 0;
         this._destroyed = false;
+        this._mediaState = null;
+        this._mediaProgressSource = 0;
     }
 
     _connectSignal(object, signal, callback) {
@@ -63,6 +67,33 @@ export class DynamicIsland {
 
         this._content.add_child(this._header);
         this._content.add_child(this._detailLabel);
+
+        this._mediaTitle = new St.Label({
+            text: '',
+            style_class: 'dynamic-island-media-title',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._mediaArtist = new St.Label({
+            text: '',
+            style_class: 'dynamic-island-details',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._mediaControls = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            style_class: 'dynamic-island-media-controls',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        this._previousButton = this._makeMediaButton('media-skip-backward-symbolic', 'Previous track', () => this._mpris?.previous());
+        this._playButton = this._makeMediaButton('media-playback-start-symbolic', 'Play or pause', () => this._mpris?.playPause());
+        this._nextButton = this._makeMediaButton('media-skip-forward-symbolic', 'Next track', () => this._mpris?.next());
+        this._mediaControls.add_child(this._previousButton);
+        this._mediaControls.add_child(this._playButton);
+        this._mediaControls.add_child(this._nextButton);
+        this._content.add_child(this._mediaTitle);
+        this._content.add_child(this._mediaArtist);
+        this._content.add_child(this._mediaControls);
         this._button.set_child(this._content);
 
         this._button.connect('clicked', () => this._toggleExpanded());
@@ -108,14 +139,75 @@ export class DynamicIsland {
         this._connectSignal(this._settings, 'changed::use-24h',
             () => this._updateClock());
 
+        this._mpris = new MprisController(state => {
+            this._mediaState = state;
+            this._updateMedia();
+        });
+        this._mpris.start();
+
         this._updateAppearance();
         this._updateClock();
+        this._updateMedia();
+        this._mediaProgressSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            if (this._destroyed)
+                return GLib.SOURCE_REMOVE;
+            this._updateMedia();
+            return GLib.SOURCE_CONTINUE;
+        });
         this._clockSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             if (this._destroyed)
                 return GLib.SOURCE_REMOVE;
             this._updateClock();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _makeMediaButton(iconName, accessibleName, callback) {
+        const button = new St.Button({
+            style_class: 'dynamic-island-media-button',
+            can_focus: true,
+            accessible_name: accessibleName,
+            child: new St.Icon({ icon_name: iconName, icon_size: 16 }),
+        });
+        button.connect('clicked', callback);
+        return button;
+    }
+
+    _updateMedia() {
+        if (!this._mediaTitle)
+            return;
+        const state = this._mediaState;
+        const available = Boolean(state);
+        const enabled = this._settings.get_boolean('media-enabled');
+        this._mediaTitle.visible = available && enabled;
+        this._mediaArtist.visible = available && enabled;
+        this._mediaControls.visible = available && enabled && this._expanded;
+        if (!available || !enabled) {
+            this._mediaTitle.text = '';
+            this._mediaArtist.text = '';
+            return;
+        }
+        this._mediaTitle.text = state.title;
+        const elapsed = Math.max(0, Math.floor(state.position / 1000000));
+        const duration = Math.max(0, Math.floor(state.length / 1000000));
+        const format = seconds => {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m}:${String(s).padStart(2, '0')}`;
+        };
+        const progress = duration > 0
+            ? ` · ${format(elapsed)} / ${format(duration)}`
+            : '';
+        this._mediaArtist.text = `${state.artist}${progress}`;
+        this._playButton.set_child(new St.Icon({
+            icon_name: state.status === 'Playing'
+                ? 'media-playback-pause-symbolic'
+                : 'media-playback-start-symbolic',
+            icon_size: 16,
+        }));
+        this._previousButton.visible = state.canGoPrevious;
+        this._nextButton.visible = state.canGoNext;
+        this._playButton.visible = state.canPlay || state.canPause;
     }
 
     _toggleExpanded() {
@@ -171,7 +263,8 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-theme-black');
         }
 
-        this._detailLabel.visible = this._expanded;
+        this._detailLabel.visible = this._expanded && !this._mediaState;
+        this._updateMedia();
         this._detailLabel.text = this._expanded
             ? (layout === 'notch'
                 ? 'Notch layout · Expanded view'
@@ -219,6 +312,14 @@ export class DynamicIsland {
     destroy() {
         this._destroyed = true;
 
+        if (this._mediaProgressSource) {
+            GLib.Source.remove(this._mediaProgressSource);
+            this._mediaProgressSource = 0;
+        }
+
+        this._mpris?.destroy();
+        this._mpris = null;
+
         if (this._clockSource) {
             GLib.Source.remove(this._clockSource);
             this._clockSource = 0;
@@ -239,5 +340,11 @@ export class DynamicIsland {
         this._primaryLabel = null;
         this._clockLabel = null;
         this._detailLabel = null;
+        this._mediaTitle = null;
+        this._mediaArtist = null;
+        this._mediaControls = null;
+        this._previousButton = null;
+        this._playButton = null;
+        this._nextButton = null;
     }
 }
