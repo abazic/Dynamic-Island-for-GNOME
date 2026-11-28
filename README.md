@@ -11,7 +11,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - Appearance themes: **Black** (default), **Custom color** (six-digit HEX), and **Liquid Glass**.
 - Always show, expand on hover, animations preference, and clock visibility / 12- or 24-hour format.
 - Compact view: one line with the track title (or "Dynamic Island") and the clock.
-- Media (MPRIS): title, artist, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.
+- Media (MPRIS): title, artist, album artwork, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.
 - Latest notification preview, battery state, and network connectivity.
 - Pill is centered inside the top panel; Notch is attached to the screen edge. Both use the primary monitor.
 
@@ -30,7 +30,7 @@ The notch has flared top corners drawn with Cairo, and its content follows the a
 
 The information column always shows the date, plus the clock, notification, and system status when enabled. Calendar events are not implemented. Liquid Glass on the Notch is translucent without blur, because the blur effect cannot follow the curved shape; Blur my Shell blur applies to the Pill only.
 
-Album art given as an `http(s)` URL is downloaded from the address the player provides and cached in `~/.cache/dynamic-island`.
+Album artwork is read directly from the player's MPRIS `mpris:artUrl` metadata and rendered as a CSS background image. Both remote HTTP(S) URLs and existing local `file://` URLs are supported; the extension does not search for artwork through an external API.
 
 ## Installation
 
@@ -59,7 +59,8 @@ journalctl -b /usr/bin/gnome-shell | grep -i -A5 "dynamic"
 - **Font size preference:** text size is adjustable independently of island size.
 - **Sharper text:** fonts and icons are sized directly instead of scaling the whole island.
 - **Two-column layouts:** expanded Notch and media-enabled expanded Pill show album art, track details, and controls beside date and status cards.
-- **Media buttons:** solid built-in icons that do not depend on the icon theme.
+- **Media buttons:** solid built-in icons that do not depend on the icon theme; playback controls verified with Spotube over MPRIS.
+- **Album artwork:** compact and expanded artwork rendering follows the MPRIS `mpris:artUrl` supplied by the player.
 - **Layout fixes:** compact view limited to one line, content centered and filled correctly, Pill moved into the top panel, and primary-monitor positioning.
 
 ## 1. Product vision
@@ -131,7 +132,7 @@ Features are grouped by priority. A checkbox is a development task, not a statem
 ### P1 — Media and desktop activity
 
 - [x] Detect active media players through MPRIS over the session D-Bus.
-- [ ] Display album artwork alongside track title, artist, and player identity. Implemented; artwork (Notch two-column view) still needs runtime verification. Player identity is shown in the Pill view only.
+- [x] Display album artwork from the active player's MPRIS `mpris:artUrl` alongside track information. Runtime-verified with Spotube on GNOME Shell 51.1 / Wayland. Player identity is shown in the expanded Pill view only.
 - [x] Add previous, play/pause, and next controls (only when the player advertises the capability).
 - [x] Show elapsed / total playback time for tracks with duration metadata.
 - [x] Add relative seek controls (±10 seconds) when the player advertises `CanSeek`.
@@ -224,9 +225,9 @@ Avoid a single giant file or a monolithic actor that handles every provider.
 ### Current validation status
 
 - **Environment reported by user:** GNOME Shell 51.1 on Wayland.
-- **Manually verified by user:** theme selection and the Black, Custom color, and Liquid Glass options (before the Notch was redrawn with Cairo).
+- **Manually verified by user:** GNOME Shell 51.1 on Wayland; Black, Custom color, and Liquid Glass themes; media playback controls with Spotube; and album artwork rendering from Spotube's MPRIS `mpris:artUrl`.
 - **Seen in user screenshots:** one-line compact view, Notch shape, single-column expanded Notch with date, notification, and battery/network cards, and track details in the expanded Pill (earlier version).
-- **Not yet runtime-verified:** two-column Notch with media, album art download, current media button icons and actions, sharp-text sizing, font size preference, X11, other GNOME Shell versions, and multi-monitor behavior.
+- **Not yet runtime-verified:** two-column Notch layout in all feature combinations, sharp-text sizing, font size preference, X11, other GNOME Shell versions, and multi-monitor behavior.
 - **Not implemented:** volume/brightness activity and calendar events.
 - **Checks run during development:** JavaScript syntax checks, strict schema compilation, and temporary mock-based logic tests (not included in the repository).
 
