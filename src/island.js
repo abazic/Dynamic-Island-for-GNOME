@@ -42,6 +42,7 @@ const GLYPHS = {
     previous: `<g transform="matrix(-1 0 0 1 24 0)">${solid(triangles)}</g>`,
     seekForward: skip10(''),
     seekBack: skip10('matrix(-1 0 0 1 24 0)'),
+    timer: '<circle cx="12" cy="13" r="8" fill="none" stroke-width="2"/><path d="M12 9V13L15 15M9 2H15M12 2V5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 function glyphIcon(name) {
@@ -231,11 +232,19 @@ export class DynamicIsland {
         this._dateBox.add_child(this._weekdayLabel);
         this._dateBox.add_child(this._dayLabel);
         this._sideBox.add_child(this._dateBox);
-        this._timerToggleButton = this._makeTimerButton('Timer  ›', () => {
+        this._timerToggleButton = new St.Button({
+            style_class: 'dynamic-island-timer-toggle',
+            can_focus: true,
+            accessible_name: 'Toggle countdown timer',
+            child: new St.Icon({
+                gicon: glyphIcon('timer'),
+                icon_size: 16,
+            }),
+        });
+        this._timerToggleButton.connect('clicked', () => {
             this._timerExpanded = !this._timerExpanded;
             this._updateAppearance();
         });
-        this._timerToggleButton.add_style_class_name('dynamic-island-timer-toggle');
         this._sideBox.add_child(this._timerToggleButton);
 
         this._timerBox = new St.BoxLayout({
@@ -515,7 +524,6 @@ export class DynamicIsland {
             this._timerExpanded = false;
         this._timerToggleButton.visible = enabled && this._expanded;
         this._timerBox.visible = enabled && this._expanded && this._timerExpanded;
-        this._timerToggleButton.child.text = this._timerExpanded ? 'Timer  ‹' : 'Timer  ›';
         const remaining = this._timer.getRemaining();
         const minutes = Math.floor(remaining / 60);
         const seconds = remaining % 60;
