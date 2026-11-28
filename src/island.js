@@ -30,12 +30,12 @@ export class DynamicIsland {
         });
 
         this._content = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'dynamic-island-content',
         });
 
         this._header = new St.BoxLayout({
-            vertical: false,
+            orientation: Clutter.Orientation.HORIZONTAL,
             style_class: 'dynamic-island-header',
             x_expand: true,
         });
