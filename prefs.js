@@ -35,6 +35,29 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         layoutGroup.add(layoutRow);
         page.add(layoutGroup);
 
+        const appearanceGroup = new Adw.PreferencesGroup({
+            title: 'Appearance',
+            description: 'Adjust the overall size of the Pill or Notch.',
+        });
+
+        const sizeAdjustment = new Gtk.Adjustment({
+            lower: 70,
+            upper: 150,
+            step_increment: 5,
+            page_increment: 10,
+            value: settings.get_int('size'),
+        });
+
+        const sizeRow = new Adw.SpinRow({
+            title: 'Island size',
+            subtitle: 'Percentage of the default size (70%–150%).',
+            adjustment: sizeAdjustment,
+            digits: 0,
+        });
+        settings.bind('size', sizeRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        appearanceGroup.add(sizeRow);
+        page.add(appearanceGroup);
+
         const visibilityGroup = new Adw.PreferencesGroup({
             title: 'Visibility',
             description: 'Choose whether the island stays visible on your desktop.',
