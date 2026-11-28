@@ -124,6 +124,13 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         settings.bind('always-show', alwaysShowRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         visibilityGroup.add(alwaysShowRow);
+
+        const hideLabelRow = new Adw.SwitchRow({
+            title: 'Hide “Dynamic Island” text',
+            subtitle: 'Hide the placeholder label when no media is active.',
+        });
+        settings.bind('hide-placeholder-text', hideLabelRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        visibilityGroup.add(hideLabelRow);
         page.add(visibilityGroup);
 
         const behaviorGroup = new Adw.PreferencesGroup({
