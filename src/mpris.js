@@ -119,6 +119,7 @@ export class MprisController {
         const metadata = this._unpack(player, 'Metadata', {}) ?? {};
         const unpack = value => value?.deep_unpack?.() ?? value;
         const artists = unpack(metadata['xesam:artist']) ?? [];
+        const sourceUrl = unpack(metadata['xesam:url']) ?? '';
         return {
             busName: this._active,
             identity: player.root.get_cached_property('Identity')?.deep_unpack() ?? this._active.split('.').pop(),
@@ -126,6 +127,7 @@ export class MprisController {
             artist: Array.isArray(artists) ? artists.join(', ') : String(artists),
             album: unpack(metadata['xesam:album']) ?? '',
             artUrl: unpack(metadata['mpris:artUrl']) ?? '',
+            sourceUrl: typeof sourceUrl === 'string' ? sourceUrl : '',
             length: Number(unpack(metadata['mpris:length']) ?? 0),
             status: this._unpack(player, 'PlaybackStatus', 'Stopped'),
             position: Number(player.playerState.positionBase) + (this._unpack(player, 'PlaybackStatus') === 'Playing'
