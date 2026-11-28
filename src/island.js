@@ -238,11 +238,18 @@ export class DynamicIsland {
         this._button.add_child(stack);
 
         this._button.connect('button-press-event', (_actor, event) => {
-            // The island is a neutral St.Widget, not a St.Button. Child media
-            // buttons consume their own clicks; only clicks reaching this actor
-            // toggle the expanded surface.
             if (event.get_button() !== 1)
                 return Clutter.EVENT_PROPAGATE;
+
+            // Button-press events from descendants can bubble to the island.
+            // Do not intercept media controls: St.Button needs the event to
+            // complete its own press/release sequence and emit "clicked".
+            for (let source = event.get_source(); source && source !== this._button;
+                source = source.get_parent()) {
+                if (source === this._mediaControls)
+                    return Clutter.EVENT_PROPAGATE;
+            }
+
             this._toggleExpanded();
             return Clutter.EVENT_STOP;
         });
