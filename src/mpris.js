@@ -138,34 +138,45 @@ export class MprisController {
         };
     }
 
-    _call(method, parameters = null) {
+    _call(method, parameters = null, capability = null) {
         if (!this._active)
-            return;
+            return false;
         const player = this._players.get(this._active);
         if (!player)
-            return;
-        player.proxy.call(
-            method, parameters, Gio.DBusCallFlags.NONE, -1, null,
-            (proxy, result) => {
-                try {
-                    proxy.call_finish(result);
-                } catch (e) {
-                    console.warn(`Dynamic Island: MPRIS ${method} failed: ${e.message}`);
+            return false;
+        if (capability && !this._unpack(player, capability, false))
+            return false;
+        try {
+            player.proxy.call(
+                method, parameters, Gio.DBusCallFlags.NONE, 5000, null,
+                (proxy, result) => {
+                    try {
+                        proxy.call_finish(result);
+                    } catch (e) {
+                        console.warn(`Dynamic Island: MPRIS ${method} failed for ${this._active}: ${e.message}`);
+                    }
                 }
-            }
-        );
+            );
+            return true;
+        } catch (e) {
+            console.warn(`Dynamic Island: cannot send MPRIS ${method}: ${e.message}`);
+            return false;
+        }
     }
 
     playPause() {
-        this._call('PlayPause');
+        const state = this.getState();
+        if (!state || !(state.canPlay || state.canPause))
+            return false;
+        return this._call('PlayPause');
     }
 
     next() {
-        this._call('Next');
+        return this._call('Next', null, 'CanGoNext');
     }
 
     previous() {
-        this._call('Previous');
+        return this._call('Previous', null, 'CanGoPrevious');
     }
 
     seekBy(offsetUsec) {
@@ -174,19 +185,8 @@ export class MprisController {
         const player = this._players.get(this._active);
         const state = this.getState();
         if (!player || !state?.canSeek)
-            return;
-        player.proxy.call(
-            'Seek',
-            new GLib.Variant('(x)', [offsetUsec]),
-            Gio.DBusCallFlags.NONE, -1, null,
-            (proxy, result) => {
-                try {
-                    proxy.call_finish(result);
-                } catch (e) {
-                    console.warn(`Dynamic Island: MPRIS relative seek failed: ${e.message}`);
-                }
-            }
-        );
+            return false;
+        return this._call('Seek', new GLib.Variant('(x)', [offsetUsec]), 'CanSeek');
     }
 
     seek(positionUsec) {
@@ -195,19 +195,9 @@ export class MprisController {
         const player = this._players.get(this._active);
         const state = this.getState();
         if (!player || !state?.canSeek)
-            return;
-        player.proxy.call(
-            'SetPosition',
-            new GLib.Variant('(ox)', ['/org/mpris/MediaPlayer2', positionUsec]),
-            Gio.DBusCallFlags.NONE, -1, null,
-            (proxy, result) => {
-                try {
-                    proxy.call_finish(result);
-                } catch (e) {
-                    console.warn(`Dynamic Island: MPRIS seek failed: ${e.message}`);
-                }
-            }
-        );
+            return false;
+        return this._call('SetPosition',
+            new GLib.Variant('(ox)', ['/org/mpris/MediaPlayer2', positionUsec]), 'CanSeek');
     }
 
     destroy() {
