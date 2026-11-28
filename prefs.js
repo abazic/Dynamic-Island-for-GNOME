@@ -224,6 +224,44 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
             description: 'Tune the live audio visualization. Changes apply while music is playing.',
         });
 
+        const colorModeValues = ['auto', 'application', 'custom'];
+        const colorModeLabels = ['Auto (reacts to music)', 'Application', 'Custom'];
+        const colorModeRow = new Adw.ComboRow({
+            title: 'Visualizer color',
+            subtitle: 'Auto reacts to audio intensity; Application follows the player app identity.',
+            model: Gtk.StringList.new(colorModeLabels),
+        });
+        colorModeRow.selected = Math.max(0, colorModeValues.indexOf(settings.get_string('audio-visualizer-color-mode')));
+        colorModeRow.connect('notify::selected', () => settings.set_string('audio-visualizer-color-mode', colorModeValues[colorModeRow.selected] ?? 'auto'));
+        settings.connect('changed::audio-visualizer-color-mode', () => {
+            const index = colorModeValues.indexOf(settings.get_string('audio-visualizer-color-mode'));
+            colorModeRow.selected = index >= 0 ? index : 0;
+        });
+        cavaGroup.add(colorModeRow);
+
+        const colorRow = new Adw.EntryRow({
+            title: 'Custom visualizer color (HEX)',
+            text: settings.get_string('audio-visualizer-custom-color'),
+        });
+        colorRow.add_prefix(new Gtk.Image({
+            icon_name: 'color-select-symbolic',
+            valign: Gtk.Align.CENTER,
+        }));
+        colorRow.connect('changed', () => {
+            const value = colorRow.text.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(value))
+                settings.set_string('audio-visualizer-custom-color', value);
+        });
+        settings.connect('changed::audio-visualizer-custom-color', () => {
+            if (colorRow.text !== settings.get_string('audio-visualizer-custom-color'))
+                colorRow.text = settings.get_string('audio-visualizer-custom-color');
+        });
+        colorRow.visible = colorModeRow.selected === 2;
+        colorModeRow.connect('notify::selected', () => {
+            colorRow.visible = colorModeRow.selected === 2;
+        });
+        cavaGroup.add(colorRow);
+
         const modelValues = ['bars', 'mirrored', 'wave', 'spectrum'];
         const modelLabels = ['Bars', 'Mirrored', 'Wave', 'Spectrum'];
         const modelRow = new Adw.ComboRow({
