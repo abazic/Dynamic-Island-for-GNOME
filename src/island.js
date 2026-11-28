@@ -35,6 +35,7 @@ export class DynamicIsland {
         this._systemState = null;
         this._notificationSignals = [];
         this._mediaProgressSource = 0;
+        this._mediaControlClicked = false;
     }
 
     _connectSignal(object, signal, callback) {
@@ -176,7 +177,13 @@ export class DynamicIsland {
         stack.add_child(this._body);
         this._button.set_child(stack);
 
-        this._button.connect('clicked', () => this._toggleExpanded());
+        this._button.connect('clicked', () => {
+            // Media buttons are nested inside the island actor. Their click also
+            // bubbles to this parent St.Button, so don't treat it as an expand toggle.
+            if (this._mediaControlClicked)
+                return;
+            this._toggleExpanded();
+        });
         this._button.connect('key-press-event', (_actor, event) => {
             if (event.get_key_symbol() === Clutter.KEY_Escape && this._expanded) {
                 this._setExpanded(false);
@@ -306,7 +313,14 @@ export class DynamicIsland {
             accessible_name: accessibleName,
             child: new St.Icon({ icon_name: iconName, icon_size: 16 }),
         });
-        button.connect('clicked', callback);
+        button.connect('clicked', () => {
+            this._mediaControlClicked = true;
+            callback();
+            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this._mediaControlClicked = false;
+                return GLib.SOURCE_REMOVE;
+            });
+        });
         return button;
     }
 
