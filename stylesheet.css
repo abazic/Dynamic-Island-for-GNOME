@@ -89,3 +89,38 @@
 .dynamic-island-media-button:hover {
     background-color: rgba(255, 255, 255, 0.20);
 }
+
+/* Notch: shape and color are painted by the Cairo layer. */
+.dynamic-island.dynamic-island-notch {
+    background-color: transparent;
+    border-width: 0;
+    padding: 0;
+}
+
+.dynamic-island-notch .dynamic-island-body {
+    padding: 0 24px;
+}
+
+.dynamic-island-notch .dynamic-island-body-wide {
+    padding: 14px 36px;
+    spacing: 24px;
+}
+
+.dynamic-island-weekday {
+    color: #ff6961;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dynamic-island-day {
+    color: #f5f5f5;
+    font-size: 36px;
+}
+
+.dynamic-island-notch .dynamic-island-media-button {
+    background-color: transparent;
+}
+
+.dynamic-island-notch .dynamic-island-media-button:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
