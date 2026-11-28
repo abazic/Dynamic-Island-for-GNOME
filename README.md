@@ -18,7 +18,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 
 ### Expanded two-column views
 
-Expanded Pill and Notch modes now share the same content and two-column arrangement. When media is available, album art, track details, and playback controls appear on the left; date, notifications, and system status appear on the right. Without media, the information column remains visible, matching the Notch behavior. Only the outer shape differs: Pill stays a rounded capsule inside the top panel, while Notch remains attached to the screen edge.
+Expanded Pill and Notch modes now share the same content and two-column arrangement. When media is available, album art, track details, and playback controls appear on the left; date, countdown timer, notifications, and system status appear on the right. Without media, the information column remains visible, matching the Notch behavior. Only the outer shape differs: Pill stays a rounded capsule inside the top panel, while Notch remains attached to the screen edge.
 
 ### Notch expanded view
 
@@ -231,7 +231,7 @@ Avoid a single giant file or a monolithic actor that handles every provider.
 - **Environment reported by user:** GNOME Shell 51.1 on Wayland.
 - **Manually verified by user:** GNOME Shell 51.1 on Wayland; Black, Custom color, and Liquid Glass themes; media playback controls with Spotube; and album artwork rendering from Spotube's MPRIS `mpris:artUrl`.
 - **Seen in user screenshots:** one-line compact view, Notch shape, single-column expanded Notch with date, notification, and battery/network cards, and track details in the expanded Pill (earlier version).
-- **Not yet runtime-verified:** two-column Notch layout in all feature combinations, sharp-text sizing, font size preference, X11, other GNOME Shell versions, and multi-monitor behavior.
+- **Not yet runtime-verified:** the new countdown timer and optional clock seconds; two-column Notch layout in all feature combinations, sharp-text sizing, font size preference, X11, other GNOME Shell versions, and multi-monitor behavior.
 - **Not implemented:** multi-timer management, stopwatch, volume/brightness activity, and calendar events.
 - **Checks run during development:** JavaScript syntax checks, strict schema compilation, and temporary mock-based logic tests (not included in the repository).
 
