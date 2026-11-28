@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dynamic-island"
+          path="/org/gnome/shell/extensions/dynamic-island/">
+    <key name="layout" type="s">
+      <default>'pill'</default>
+      <summary>Island layout</summary>
+      <description>Choose between the floating Pill and top-attached Notch layouts.</description>
+    </key>
+    <key name="expand-on-hover" type="b">
+      <default>true</default>
+      <summary>Expand on hover</summary>
+      <description>Expand the island while the pointer is over it.</description>
+    </key>
+    <key name="show-clock" type="b">
+      <default>true</default>
+      <summary>Show clock</summary>
+      <description>Show the digital clock in the compact island.</description>
+    </key>
+    <key name="use-24h" type="b">
+      <default>false</default>
+      <summary>Use 24-hour clock</summary>
+      <description>Display time using the 24-hour format.</description>
+    </key>
+    <key name="animations" type="b">
+      <default>true</default>
+      <summary>Enable animations</summary>
+      <description>Animate island appearance changes.</description>
+    </key>
+  </schema>
+</schemalist>
