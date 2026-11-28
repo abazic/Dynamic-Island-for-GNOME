@@ -134,6 +134,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::custom-color',
             () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::media-enabled',
+            () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::show-clock',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
