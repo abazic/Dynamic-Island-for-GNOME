@@ -2,7 +2,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 export class CavaVisualizer {
-    constructor(onFrame) {
+    constructor(onFrame, settings) {
+        this._settings = settings;
         this._onFrame = onFrame;
         this._process = null;
         this._stream = null;
@@ -13,6 +14,14 @@ export class CavaVisualizer {
         this._configPath = GLib.build_filenamev([
             GLib.get_user_cache_dir(), 'dynamic-island', 'cava.conf',
         ]);
+    }
+
+    updateSettings() {
+        if (!this._active)
+            return;
+        this._stop();
+        this._active = true;
+        this._start();
     }
 
     setActive(active) {
@@ -40,8 +49,9 @@ export class CavaVisualizer {
             directory.make_directory_with_parents(null);
             const config = [
                 '[general]',
-                'bars = 24',
-                'framerate = 30',
+                `bars = ${this._settings.get_int('audio-visualizer-bars')}`,
+                `framerate = ${this._settings.get_int('audio-visualizer-framerate')}`,
+                `sensitivity = ${this._settings.get_int('audio-visualizer-sensitivity')}`,
                 'autosens = 1',
                 '',
                 '[output]',
@@ -53,9 +63,9 @@ export class CavaVisualizer {
                 'frame_delimiter = 10',
                 '',
                 '[smoothing]',
-                'noise_reduction = 35',
-                'monstercat = 0',
-                'waves = 0',
+                `noise_reduction = ${this._settings.get_int('audio-visualizer-smoothing')}`,
+                `monstercat = ${this._settings.get_string('audio-visualizer-model') === 'spectrum' ? 1 : 0}`,
+                `waves = ${this._settings.get_string('audio-visualizer-model') === 'wave' ? 1 : 0}`,
                 '',
             ].join('\n');
             Gio.File.new_for_path(this._configPath).replace_contents(
@@ -123,7 +133,7 @@ export class CavaVisualizer {
             }
         }
         this._process = null;
-        this._onFrame(Array(24).fill(0));
+        this._onFrame(Array(this._settings?.get_int('audio-visualizer-bars') ?? 24).fill(0));
     }
 
     destroy() {
