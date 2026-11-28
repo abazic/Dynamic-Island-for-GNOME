@@ -381,11 +381,10 @@ export class DynamicIsland {
     }
 
     _isWideLayout() {
-        if (!this._expanded)
-            return false;
-        if (this._settings.get_string('layout') === 'notch')
-            return true;
-        return this._settings.get_boolean('media-enabled') && Boolean(this._mediaState);
+        // Both layouts use the same two-column content when expanded.
+        // Only the outer silhouette differs: Pill stays a capsule, Notch
+        // keeps its screen-edge shape.
+        return this._expanded;
     }
 
     _updateNotification() {
