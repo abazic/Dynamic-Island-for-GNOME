@@ -99,6 +99,10 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::size',
             () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::theme',
+            () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::custom-color',
+            () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::show-clock',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
@@ -133,12 +137,18 @@ export class DynamicIsland {
         const layout = this._settings.get_string('layout');
         const animated = this._settings.get_boolean('animations');
         const alwaysShow = this._settings.get_boolean('always-show');
+        const theme = this._settings.get_string('theme');
+        const customColor = this._settings.get_string('custom-color');
 
         this._button.visible = alwaysShow;
         this._button.remove_style_class_name('dynamic-island-pill');
         this._button.remove_style_class_name('dynamic-island-notch');
         this._button.remove_style_class_name('dynamic-island-expanded');
         this._button.remove_style_class_name('dynamic-island-no-animation');
+        this._button.remove_style_class_name('dynamic-island-theme-black');
+        this._button.remove_style_class_name('dynamic-island-theme-liquid-glass');
+        this._button.remove_style_class_name('bms-popup-blur-target');
+        this._button.set_style(null);
 
         this._button.add_style_class_name(
             layout === 'notch' ? 'dynamic-island-notch' : 'dynamic-island-pill'
@@ -148,6 +158,18 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-expanded');
         if (!animated)
             this._button.add_style_class_name('dynamic-island-no-animation');
+
+        if (theme === 'custom') {
+            const safeColor = /^#[0-9a-fA-F]{6}$/.test(customColor)
+                ? customColor
+                : '#202020';
+            this._button.set_style(`background-color: ${safeColor};`);
+        } else if (theme === 'liquid-glass') {
+            this._button.add_style_class_name('dynamic-island-theme-liquid-glass');
+            this._button.add_style_class_name('bms-popup-blur-target');
+        } else {
+            this._button.add_style_class_name('dynamic-island-theme-black');
+        }
 
         this._detailLabel.visible = this._expanded;
         this._detailLabel.text = this._expanded
