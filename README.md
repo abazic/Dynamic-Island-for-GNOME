@@ -84,11 +84,11 @@ Features are grouped by priority. A checkbox is a development task, not a statem
 ### P1 — Media and desktop activity
 
 - [x] Detect active media players through MPRIS over the session D-Bus.
-- [ ] Display album artwork, track title, artist, and player identity when available.
+- [ ] Display album artwork alongside track title, artist, and player identity. Track title, artist, and player identity are implemented; artwork remains pending.
 - [x] Add previous, play/pause, and next controls (only when the player advertises the capability).
 - [x] Show elapsed / total playback time for tracks with duration metadata.
-- [ ] Add seek interaction when the player supports it.
-- [ ] Handle multiple media players predictably; define and document the active-player selection rule.
+- [x] Add relative seek controls (±10 seconds) when the player advertises `CanSeek`.
+- [x] Handle multiple media players predictably: prefer a playing player, then a paused player, then the first discovered player. Show the selected player's identity in the expanded view.
 - [x] Preview the latest GNOME notification in the expanded island without replacing the native notification.
 - [ ] Show transient system activity where supported: volume, brightness, charging state, low battery, and connectivity changes. Battery percentage/charging state and NetworkManager connectivity are implemented; volume/brightness OSD activity remains pending.
 - [ ] Ensure activity previews do not steal focus or interrupt typing.
@@ -177,9 +177,9 @@ Avoid a single giant file or a monolithic actor that handles every provider.
 
 - **Environment reported by user:** GNOME Shell 51.1 on Wayland.
 - **Manually verified by user:** Preferences theme selection and Black, Custom color, and Liquid Glass appearance options.
-- **Implemented but not yet runtime-verified:** MPRIS player discovery and transport controls, notification previews, UPower battery state, and NetworkManager connectivity.
+- **Implemented but not yet runtime-verified:** MPRIS player discovery, transport controls and relative seeking, notification previews, UPower battery state, and NetworkManager connectivity.
 - **Automated checks:** Not run in this implementation update.
-- **Not yet verified:** X11, other GNOME Shell versions, album artwork, seeking, volume/brightness OSD activity, and multi-monitor behavior.
+- **Not yet verified:** X11, other GNOME Shell versions, album artwork, volume/brightness OSD activity, and multi-monitor behavior.
 
 ## 8. Quality, testing, and acceptance criteria
 
