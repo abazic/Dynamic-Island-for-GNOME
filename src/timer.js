@@ -56,6 +56,10 @@ export class CountdownTimer {
         this._running = false;
         this._deadline = 0;
         this._onUpdate();
+        if (this._remaining <= 0) {
+            this._remaining = 0;
+            this._onFinished();
+        }
     }
 
     reset() {
