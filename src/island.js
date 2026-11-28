@@ -461,7 +461,9 @@ export class DynamicIsland {
         this._mediaTitle.visible = showMedia && this._expanded;
         this._mediaArtist.visible = showMedia && this._expanded;
         this._mediaControls.visible = showMedia && this._expanded;
+        const showPlaceholder = !showMedia && !this._settings.get_boolean('hide-placeholder-text');
         this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
+        this._primaryLabel.visible = showMedia || showPlaceholder;
         const hasNotification = this._settings.get_boolean('notifications-enabled')
             && Boolean(this._notificationState);
         const wide = this._isWideLayout();
