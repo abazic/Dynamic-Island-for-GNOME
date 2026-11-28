@@ -13,7 +13,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - Expanded countdown timer with 1, 5, 10, and 15-minute presets, Start/Pause, Reset, and completion notification.
 - Compact view: one line with the track title (or "Dynamic Island") and the clock.
 - Media (MPRIS): title, artist, album artwork, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.
-- Optional CAVA audio visualizer: live spectrum rendering while an MPRIS player is playing; choose Bars, Mirrored, Wave, or Spectrum and tune bar count, sensitivity, frame rate, smoothing, and height in Preferences. Requires the `cava` package.
+- Optional CAVA audio visualizer: live spectrum rendering while an MPRIS player is playing; choose Bars, Mirrored, Wave, or Spectrum; select Auto (audio-reactive), Application (player identity color), or Custom (HEX) color; and tune bar count, sensitivity, frame rate, smoothing, and height in Preferences. Requires the `cava` package.
 - Latest notification preview, battery state, and network connectivity.
 - Pill is centered inside the top panel; Notch is attached to the screen edge. Both use the primary monitor.
 
