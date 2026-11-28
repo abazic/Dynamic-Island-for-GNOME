@@ -23,6 +23,11 @@
       <summary>Custom island color</summary>
       <description>Background color in six-digit hexadecimal format.</description>
     </key>
+    <key name="media-enabled" type="b">
+      <default>true</default>
+      <summary>Media controls</summary>
+      <description>Show active MPRIS media players and playback controls.</description>
+    </key>
     <key name="always-show" type="b">
       <default>true</default>
       <summary>Always show</summary>
