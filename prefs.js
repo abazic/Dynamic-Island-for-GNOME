@@ -219,6 +219,47 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         featuresGroup.add(systemRow);
         page.add(featuresGroup);
 
+        const cavaGroup = new Adw.PreferencesGroup({
+            title: 'CAVA visualizer',
+            description: 'Tune the live audio visualization. Changes apply while music is playing.',
+        });
+
+        const modelValues = ['bars', 'mirrored', 'wave', 'spectrum'];
+        const modelLabels = ['Bars', 'Mirrored', 'Wave', 'Spectrum'];
+        const modelRow = new Adw.ComboRow({
+            title: 'Visualizer model',
+            subtitle: 'Choose how the audio spectrum is drawn.',
+            model: Gtk.StringList.new(modelLabels),
+        });
+        modelRow.selected = Math.max(0, modelValues.indexOf(settings.get_string('audio-visualizer-model')));
+        modelRow.connect('notify::selected', () => settings.set_string('audio-visualizer-model', modelValues[modelRow.selected] ?? 'bars'));
+        settings.connect('changed::audio-visualizer-model', () => {
+            const index = modelValues.indexOf(settings.get_string('audio-visualizer-model'));
+            modelRow.selected = index >= 0 ? index : 0;
+        });
+        cavaGroup.add(modelRow);
+
+        const addCavaSpin = (key, title, subtitle, lower, upper, step) => {
+            const row = new Adw.SpinRow({
+                title,
+                subtitle,
+                adjustment: new Gtk.Adjustment({
+                    lower, upper, step_increment: step, page_increment: step * 2,
+                    value: settings.get_int(key),
+                }),
+                digits: 0,
+            });
+            settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+            cavaGroup.add(row);
+        };
+        addCavaSpin('audio-visualizer-bars', 'Number of bars', 'More bars show a finer spectrum.', 8, 48, 2);
+        addCavaSpin('audio-visualizer-sensitivity', 'Sensitivity', 'Higher values make quieter audio more visible.', 50, 200, 10);
+        addCavaSpin('audio-visualizer-framerate', 'Frame rate', 'Higher values make the animation smoother.', 15, 60, 5);
+        addCavaSpin('audio-visualizer-smoothing', 'Smoothing', 'Reduce rapid changes between audio frames.', 0, 100, 5);
+        addCavaSpin('audio-visualizer-height', 'Visualizer height', 'Height of the visualizer in pixels.', 12, 40, 2);
+        page.add(cavaGroup);
+
+
         window.add(page);
     }
 }
