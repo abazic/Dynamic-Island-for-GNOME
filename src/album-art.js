@@ -12,6 +12,14 @@ class AlbumArtView extends St.Widget {
             layout_manager: new Clutter.BinLayout(),
             style_class: styleClass,
             clip_to_allocation: true,
+            // Keep artwork square and independent of the height of sibling
+            // content (for example, the configurable CAVA visualizer).
+            width: iconSize,
+            height: iconSize,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+            x_expand: false,
+            y_expand: false,
         });
 
         this._fallback = new St.Icon({
@@ -51,20 +59,17 @@ class AlbumArtView extends St.Widget {
                 this.setArt('');
                 return;
             }
-        } else if (!/^https?:\/\//i.test(url)) {
+        } else if (!/^https?:\\/\\//i.test(url)) {
             this.setArt('');
             return;
         }
 
-        const escapedUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-            .replace(/[\r\n]/g, '');
-        // Match Dynamic Music Pill: give the image layer an explicit
-        // allocation as well as FILL alignment. BinLayout does not reliably
-        // size an otherwise empty St.Widget from expand flags alone.
-        if (this.width > 0)
-            this._image.width = this.width;
-        if (this.height > 0)
-            this._image.height = this.height;
+        const escapedUrl = url.replace(/\\\\/g, '\\\\\\\\').replace(/"/g, '\\\"')
+            .replace(/[\\r\\n]/g, '');
+        // Give the image layer the same fixed square allocation as its parent.
+        // This prevents a taller visualizer sibling from stretching the cover.
+        this._image.width = this.width;
+        this._image.height = this.height;
 
         this._image.set_style(
             `border-radius: 6px; background-size: cover; background-position: center; background-image: url("${escapedUrl}");`
