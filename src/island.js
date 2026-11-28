@@ -265,9 +265,20 @@ export class DynamicIsland {
                 this._setExpanded(true);
             return Clutter.EVENT_PROPAGATE;
         });
-        this._button.connect('leave-event', () => {
-            if (this._settings.get_boolean('expand-on-hover'))
-                this._setExpanded(false);
+        this._button.connect('leave-event', (_actor, event) => {
+            if (!this._settings.get_boolean('expand-on-hover'))
+                return Clutter.EVENT_PROPAGATE;
+
+            // Moving from the island onto one of its child controls is still
+            // inside the interactive surface. Only collapse when leaving the
+            // entire actor hierarchy.
+            for (let related = event.get_related(); related;
+                related = related.get_parent()) {
+                if (related === this._button)
+                    return Clutter.EVENT_PROPAGATE;
+            }
+
+            this._setExpanded(false);
             return Clutter.EVENT_PROPAGATE;
         });
 
