@@ -13,6 +13,7 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - Expanded countdown timer with 1, 5, 10, and 15-minute presets, Start/Pause, Reset, and completion notification.
 - Compact view: one line with the track title (or "Dynamic Island") and the clock.
 - Media (MPRIS): title, artist, album artwork, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.
+- Optional CAVA audio visualizer: live spectrum bars while an MPRIS player is playing; requires the `cava` package and can be disabled in Preferences.
 - Latest notification preview, battery state, and network connectivity.
 - Pill is centered inside the top panel; Notch is attached to the screen edge. Both use the primary monitor.
 
@@ -35,7 +36,7 @@ Album artwork is read directly from the player's MPRIS `mpris:artUrl` metadata a
 
 ## Installation
 
-Requires GNOME Shell 51 and `glib-compile-schemas`.
+Requires GNOME Shell 51 and `glib-compile-schemas`. The optional audio visualizer also requires CAVA (`cava` package).
 
 ```bash
 git clone https://github.com/abazic/Dynamic-Island-for-GNOME.git
@@ -62,6 +63,7 @@ journalctl -b /usr/bin/gnome-shell | grep -i -A5 "dynamic"
 - **Two-column layouts:** expanded Notch and media-enabled expanded Pill show album art, track details, and controls beside date and status cards.
 - **Media buttons:** solid built-in icons that do not depend on the icon theme; playback controls verified with Spotube over MPRIS.
 - **Album artwork:** compact and expanded artwork rendering follows the MPRIS `mpris:artUrl` supplied by the player.
+- **CAVA visualizer:** optional real-time audio spectrum rendering using CAVA raw ASCII output; starts only while media playback is active and the preference is enabled.
 - **Timer and clock:** expanded Pill and Notch views include a countdown timer with quick presets; the clock supports optional seconds and 12/24-hour formatting.
 - **Layout fixes:** compact view limited to one line, content centered and filled correctly, Pill moved into the top panel, and primary-monitor positioning.
 
