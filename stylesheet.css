@@ -132,6 +132,11 @@
     spacing: 12px;
 }
 
+.dynamic-island-cover,
+.dynamic-island-mini-cover {
+    border-radius: 6px;
+}
+
 .dynamic-island-side {
     width: 200px;
     spacing: 8px;
