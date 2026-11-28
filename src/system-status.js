@@ -73,8 +73,8 @@ export class SystemStatusMonitor {
     getState() {
         const network = this._networkState;
         // NetworkManager global state: 3 = connected, 4 = disconnected.
-        const networkLabel = network === 3 ? 'Online'
-            : network === 4 ? 'Offline'
+        const networkLabel = network === 70 ? 'Online'
+            : network === 20 ? 'Offline'
                 : network === null ? null : 'Connecting';
         return { battery: this._battery, network: networkLabel };
     }
