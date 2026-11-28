@@ -90,6 +90,12 @@
       <summary>CAVA visualizer height</summary>
       <description>Height of the visualizer drawing area.</description>
     </key>
+    <key name="audio-visualizer-mini-width" type="i">
+      <default>28</default>
+      <range min="28" max="72"/>
+      <summary>CAVA mini visualizer width</summary>
+      <description>Width of the compact visualizer in pixels.</description>
+    </key>
     <key name="media-enabled" type="b">
       <default>true</default>
       <summary>Media controls</summary>
