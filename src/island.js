@@ -783,7 +783,7 @@ export class DynamicIsland {
         // aligned to the same edge as the cards below it.
         this._sideBox.set_style(`width: ${px(SIDE_WIDTH * Math.max(1, fontScale))}px; `
             + `spacing: ${px(8)}px;`);
-        this._timerBox.set_style(`width: ${px(TIMER_COLUMN_WIDTH)}px; spacing: ${px(8)}px;`);
+        this._timerBox.set_style(`spacing: ${px(8)}px;`);
         this._dateBox.set_style(`spacing: ${px(8)}px;`);
     }
 
@@ -808,9 +808,13 @@ export class DynamicIsland {
         const expandedWidth = this._twoColumns
             ? Math.max(560 + extraWidth, neededWidth)
             : 360;
+        // Measure the timer column's natural width (not a hard-coded width).
+        // Its preset buttons can need more room than the nominal 160px column.
+        const [, timerNaturalWidth] = this._timerBox.get_preferred_width(-1);
+        const timerColumnWidth = Math.max(TIMER_COLUMN_WIDTH, Math.ceil(timerNaturalWidth));
         const timerExtraWidth = this._expanded && this._timerExpanded
             && this._settings.get_boolean('timer-enabled')
-            ? TIMER_COLUMN_WIDTH + COLUMN_GAP : 0;
+            ? timerColumnWidth + COLUMN_GAP : 0;
         const width = this._expanded ? expandedWidth + timerExtraWidth : (isNotch ? 300 : 220);
         const height = isNotch ? 42 : 44;
         const scaledWidth = Math.round(width * scale);
