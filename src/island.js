@@ -79,8 +79,8 @@ export class DynamicIsland {
             this._visualizerBars = bars;
             this._miniVisualizer?.queue_repaint();
             this._trackVisualizer?.queue_repaint();
-        });
-        this._visualizerBars = Array(24).fill(0);
+        }, settings);
+        this._visualizerBars = Array(settings.get_int('audio-visualizer-bars')).fill(0);
     }
 
     _connectSignal(object, signal, callback) {
@@ -399,6 +399,12 @@ export class DynamicIsland {
             () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::audio-visualizer-enabled',
             () => this._updateMedia());
+        for (const key of ['audio-visualizer-model', 'audio-visualizer-bars',
+            'audio-visualizer-sensitivity', 'audio-visualizer-framerate',
+            'audio-visualizer-smoothing', 'audio-visualizer-height']) {
+            this._connectSignal(this._settings, `changed::${key}`,
+                () => this._updateVisualizerSettings());
+        }
         this._connectSignal(this._settings, 'changed::hide-placeholder-text',
             () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::notifications-enabled',
@@ -472,12 +478,21 @@ export class DynamicIsland {
         return button;
     }
 
+    _updateVisualizerSettings() {
+        const height = this._settings.get_int('audio-visualizer-height');
+        this._miniVisualizer?.set_size(72, height);
+        this._trackVisualizer?.set_size(72, height);
+        this._visualizer?.updateSettings();
+        this._miniVisualizer?.queue_repaint();
+        this._trackVisualizer?.queue_repaint();
+    }
+
     _makeVisualizer(styleClass) {
         const area = new St.DrawingArea({
             style_class: styleClass,
             reactive: false,
         });
-        area.set_size(72, 18);
+        area.set_size(72, this._settings.get_int('audio-visualizer-height'));
         area.connect('repaint', actor => this._paintVisualizer(actor));
         return area;
     }
@@ -489,16 +504,29 @@ export class DynamicIsland {
         const cr = area.get_context();
         const bars = this._visualizerBars ?? [];
         const count = bars.length;
-        const gap = 2;
-        const barWidth = Math.max(1, (width - gap * (count - 1)) / count);
+        const model = this._settings.get_string('audio-visualizer-model');
         cr.setSourceRGBA(0.48, 0.88, 0.72, 0.95);
-        for (let i = 0; i < count; i++) {
-            const value = Math.max(0, Math.min(1, bars[i] ?? 0));
-            const barHeight = Math.max(2, value * height);
-            const x = i * (barWidth + gap);
-            cr.rectangle(x, (height - barHeight) / 2, barWidth, barHeight);
+        if (model === 'wave') {
+            cr.setLineWidth(2);
+            cr.setLineCap(1);
+            for (let i = 0; i < count; i++) {
+                const x = count > 1 ? i * width / (count - 1) : width / 2;
+                const y = height / 2 - (Math.max(0, Math.min(1, bars[i] ?? 0)) - 0.5) * height * 0.9;
+                if (i === 0) cr.moveTo(x, y); else cr.lineTo(x, y);
+            }
+            cr.stroke();
+        } else {
+            const gap = model === 'spectrum' ? 1 : 2;
+            const barWidth = Math.max(1, (width - gap * (count - 1)) / count);
+            for (let i = 0; i < count; i++) {
+                const value = Math.max(0, Math.min(1, bars[i] ?? 0));
+                const barHeight = Math.max(2, value * height);
+                const x = i * (barWidth + gap);
+                const y = model === 'mirrored' ? (height - barHeight) / 2 : height - barHeight;
+                cr.rectangle(x, y, barWidth, model === 'mirrored' ? barHeight : barHeight);
+            }
+            cr.fill();
         }
-        cr.fill();
         cr.$dispose();
     }
 
