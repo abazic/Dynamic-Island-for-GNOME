@@ -49,6 +49,12 @@ function glyphIcon(name) {
     return Gio.BytesIcon.new(new GLib.Bytes(new TextEncoder().encode(svg)));
 }
 
+// Unscaled layout metrics (px). The expanded width is derived from these so
+// the two columns always fit; it is never a hand-picked number.
+const SIDE_WIDTH = 200;          // right column: date + cards
+const LEFT_MIN_WIDTH = 240;      // left column: five 34px buttons + spacing
+const COLUMN_GAP = 24;
+
 export class DynamicIsland {
     constructor(settings) {
         this._settings = settings;
@@ -619,8 +625,31 @@ export class DynamicIsland {
             button.child.icon_size = px(22);
         this._playButton.child.icon_size = px(28);
         this._cover.icon_size = px(56);
-        // Larger text needs a wider right column.
-        this._sideBox.set_style(`width: ${px(200 * Math.max(1, fontScale))}px;`);
+        // Everything that used to be a fixed CSS pixel value (button size,
+        // spacing, padding) is scaled here too. Otherwise, below 100% size
+        // the fonts shrink but these stay the same, the left column no longer
+        // fits, and the date column is pushed out past the island's edge.
+        for (const button of [this._seekBackButton, this._previousButton,
+            this._playButton, this._nextButton, this._seekForwardButton]) {
+            button.set_style(`min-width: ${px(34)}px; min-height: ${px(34)}px; `
+                + `border-radius: ${px(17)}px;`);
+        }
+        this._mediaControls.set_style(`spacing: ${px(12)}px;`);
+        this._trackRow.set_style(`spacing: ${px(12)}px;`);
+
+        const isNotch = this._settings.get_string('layout') === 'notch';
+        if (this._isWideLayout()) {
+            const [padY, padX] = isNotch ? [14, 36] : [10, 22];
+            this._body.set_style(`padding: ${px(padY)}px ${px(padX)}px; spacing: ${px(24)}px;`);
+        } else {
+            this._body.set_style(null);
+        }
+
+        // Larger text needs a wider right column. The date row is right
+        // aligned to the same edge as the cards below it.
+        this._sideBox.set_style(`width: ${px(SIDE_WIDTH * Math.max(1, fontScale))}px; `
+            + `spacing: ${px(8)}px;`);
+        this._dateBox.set_style(`spacing: ${px(8)}px;`);
     }
 
     _updatePosition() {
@@ -636,8 +665,14 @@ export class DynamicIsland {
         const isNotch = layout === 'notch';
         // Two-column layouts need room for media and the information column.
         const fontScale = this._settings.get_int('font-size') / 100;
-        const extraWidth = this._twoColumns ? 200 * Math.max(0, fontScale - 1) : 0;
-        const expandedWidth = (this._twoColumns ? 560 : 360) + extraWidth;
+        const extraWidth = this._twoColumns ? SIDE_WIDTH * Math.max(0, fontScale - 1) : 0;
+        const bodyPadX = isNotch ? 36 : 22;
+        // Width the two columns really need (padding + left + gap + right).
+        const neededWidth = 2 * bodyPadX + LEFT_MIN_WIDTH + COLUMN_GAP
+            + SIDE_WIDTH * Math.max(1, fontScale);
+        const expandedWidth = this._twoColumns
+            ? Math.max(560 + extraWidth, neededWidth)
+            : 360;
         const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
         const height = isNotch ? (this._expanded ? 160 : 42) : 44;
         const scaledWidth = Math.round(width * scale);
