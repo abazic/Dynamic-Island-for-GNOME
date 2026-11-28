@@ -95,6 +95,11 @@ export class DynamicIsland {
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._mediaPlayer = new St.Label({
+            text: '',
+            style_class: 'dynamic-island-media-player',
+            x_expand: true,
+        });
         this._mediaArtist = new St.Label({
             text: '',
             style_class: 'dynamic-island-details',
@@ -106,13 +111,18 @@ export class DynamicIsland {
             style_class: 'dynamic-island-media-controls',
             x_align: Clutter.ActorAlign.CENTER,
         });
+        this._seekBackButton = this._makeMediaButton('media-seek-backward-symbolic', 'Seek back 10 seconds', () => this._mpris?.seekBy(-10 * 1000000));
         this._previousButton = this._makeMediaButton('media-skip-backward-symbolic', 'Previous track', () => this._mpris?.previous());
         this._playButton = this._makeMediaButton('media-playback-start-symbolic', 'Play or pause', () => this._mpris?.playPause());
         this._nextButton = this._makeMediaButton('media-skip-forward-symbolic', 'Next track', () => this._mpris?.next());
+        this._seekForwardButton = this._makeMediaButton('media-seek-forward-symbolic', 'Seek forward 10 seconds', () => this._mpris?.seekBy(10 * 1000000));
+        this._mediaControls.add_child(this._seekBackButton);
         this._mediaControls.add_child(this._previousButton);
         this._mediaControls.add_child(this._playButton);
         this._mediaControls.add_child(this._nextButton);
+        this._mediaControls.add_child(this._seekForwardButton);
         this._content.add_child(this._mediaTitle);
+        this._content.add_child(this._mediaPlayer);
         this._content.add_child(this._mediaArtist);
         this._notificationLabel = new St.Label({
             text: '',
@@ -310,6 +320,7 @@ export class DynamicIsland {
         // Compact mode has room for one line only, so the track title
         // replaces the header text and the other rows stay hidden.
         this._mediaTitle.visible = showMedia && this._expanded;
+        this._mediaPlayer.visible = showMedia && this._expanded;
         this._mediaArtist.visible = showMedia && this._expanded;
         this._mediaControls.visible = showMedia && this._expanded;
         this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
@@ -318,10 +329,12 @@ export class DynamicIsland {
         this._detailLabel.visible = this._expanded && !showMedia && !hasNotification;
         if (!showMedia) {
             this._mediaTitle.text = '';
+            this._mediaPlayer.text = '';
             this._mediaArtist.text = '';
             return;
         }
         this._mediaTitle.text = state.title;
+        this._mediaPlayer.text = state.identity;
         const elapsed = Math.max(0, Math.floor(state.position / 1000000));
         const duration = Math.max(0, Math.floor(state.length / 1000000));
         const format = seconds => {
@@ -342,6 +355,8 @@ export class DynamicIsland {
         this._previousButton.visible = state.canGoPrevious;
         this._nextButton.visible = state.canGoNext;
         this._playButton.visible = state.canPlay || state.canPause;
+        this._seekBackButton.visible = state.canSeek;
+        this._seekForwardButton.visible = state.canSeek;
     }
 
     _toggleExpanded() {
@@ -531,12 +546,15 @@ export class DynamicIsland {
         this._clockLabel = null;
         this._detailLabel = null;
         this._mediaTitle = null;
+        this._mediaPlayer = null;
         this._mediaArtist = null;
         this._notificationLabel = null;
         this._systemLabel = null;
         this._mediaControls = null;
+        this._seekBackButton = null;
         this._previousButton = null;
         this._playButton = null;
         this._nextButton = null;
+        this._seekForwardButton = null;
     }
 }
