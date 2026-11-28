@@ -1,72 +1,63 @@
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
-import Soup from 'gi://Soup?version=3.0';
+import St from 'gi://St';
+import Clutter from 'gi://Clutter';
 
-// Turns an MPRIS artUrl into a GIcon. Remote covers are downloaded once
-// into the user cache directory.
-export class AlbumArt {
-    constructor(onReady) {
-        this._onReady = onReady;
-        this._session = new Soup.Session({ timeout: 10 });
-        this._cancellable = new Gio.Cancellable();
-        this._pending = new Set();
-        this._dir = GLib.build_filenamev([GLib.get_user_cache_dir(), 'dynamic-island']);
+// Render MPRIS artwork as a CSS image, matching GNOME Shell's native St.Widget
+// image path. This supports remote HTTPS URLs as well as local file:// artwork.
+export class AlbumArtView extends St.Widget {
+    constructor({ iconSize = 56, styleClass = '' } = {}) {
+        super({
+            layout_manager: new Clutter.BinLayout(),
+            style_class: styleClass,
+            clip_to_allocation: true,
+        });
+
+        this._fallback = new St.Icon({
+            icon_name: 'audio-x-generic-symbolic',
+            icon_size: iconSize,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._image = new St.Widget({
+            x_expand: true,
+            y_expand: true,
+            visible: false,
+        });
+        this.add_child(this._fallback);
+        this.add_child(this._image);
     }
 
-    // Returns null while the cover is unavailable; onReady fires after a download.
-    lookup(url) {
-        if (url.startsWith('file://'))
-            return new Gio.FileIcon({ file: Gio.File.new_for_uri(url) });
-        if (!/^https?:\/\//.test(url))
-            return null;
-
-        const name = GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, url, -1);
-        const file = Gio.File.new_for_path(GLib.build_filenamev([this._dir, name]));
-        if (file.query_exists(null))
-            return new Gio.FileIcon({ file });
-        this._download(url, file);
-        return null;
-    }
-
-    _download(url, file) {
-        // A failed URL stays in the set, so it is not requested every second.
-        if (this._pending.has(url))
-            return;
-        this._pending.add(url);
-
-        const message = Soup.Message.new('GET', url);
-        if (!message) {
-            this._pending.delete(url);
+    setArt(url) {
+        if (!url) {
+            this._image.visible = false;
+            this._image.set_style(null);
+            this._fallback.visible = true;
             return;
         }
-        this._session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, this._cancellable, (session, result) => {
+
+        // Reject missing local files early; remote URLs are handed directly to
+        // St's CSS image loader rather than downloaded through Soup.
+        if (url.startsWith('file://')) {
             try {
-                const bytes = session.send_and_read_finish(result);
-                if (message.get_status() !== Soup.Status.OK) {
-                    this._pending.delete(url);
+                if (!Gio.File.new_for_uri(url).query_exists(null)) {
+                    this.setArt('');
                     return;
                 }
-                GLib.mkdir_with_parents(this._dir, 0o700);
-                file.replace_contents_bytes_async(bytes, null, false,
-                    Gio.FileCreateFlags.REPLACE_DESTINATION, this._cancellable, (target, res) => {
-                        try {
-                            target.replace_contents_finish(res);
-                            this._pending.delete(url);
-                            this._onReady();
-                        } catch (e) {
-                            this._pending.delete(url);
-                            console.warn(`Dynamic Island: cannot save cover: ${e.message}`);
-                        }
-                    });
-            } catch (e) {
-                this._pending.delete(url);
-                console.warn(`Dynamic Island: cannot download cover: ${e.message}`);
+            } catch {
+                this.setArt('');
+                return;
             }
-        });
-    }
+        } else if (!/^https?:\/\//i.test(url)) {
+            this.setArt('');
+            return;
+        }
 
-    destroy() {
-        this._cancellable.cancel();
-        this._session.abort();
+        const escapedUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+            .replace(/[\r\n]/g, '');
+        this._image.set_style(
+            `background-image: url("${escapedUrl}"); background-size: cover; background-position: center; border-radius: 6px;`
+        );
+        this._fallback.visible = false;
+        this._image.visible = true;
     }
 }
