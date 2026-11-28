@@ -6,6 +6,7 @@ import St from 'gi://St';
 import { MprisController } from './mpris.js';
 import { SystemStatusMonitor } from './system-status.js';
 import { AlbumArtView } from './album-art.js';
+import { CountdownTimer } from './timer.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -67,6 +68,7 @@ export class DynamicIsland {
         this._systemState = null;
         this._notificationSignals = [];
         this._mediaProgressSource = 0;
+        this._timer = new CountdownTimer(() => this._updateTimer(), () => Main.notify('Timer finished', 'Your countdown is complete.'));
     }
 
     _connectSignal(object, signal, callback) {
@@ -226,6 +228,49 @@ export class DynamicIsland {
         this._dateBox.add_child(this._weekdayLabel);
         this._dateBox.add_child(this._dayLabel);
         this._sideBox.add_child(this._dateBox);
+
+        this._timerBox = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'dynamic-island-timer',
+        });
+        this._timerTitle = new St.Label({ text: 'TIMER', style_class: 'dynamic-island-card-title' });
+        this._timerDisplay = new St.Label({ text: '05:00', style_class: 'dynamic-island-timer-display' });
+        this._timerPresets = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            style_class: 'dynamic-island-timer-row',
+        });
+        this._timerPresetButtons = [];
+        for (const [label, seconds] of [['1m', 60], ['5m', 300], ['10m', 600], ['15m', 900]]) {
+            const button = this._makeTimerButton(label, () => {
+                this._timer.setDuration(seconds);
+                this._updateTimer();
+            });
+            this._timerPresetButtons.push(button);
+            this._timerPresets.add_child(button);
+        }
+        this._timerActions = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            style_class: 'dynamic-island-timer-row',
+        });
+        this._timerStartButton = this._makeTimerButton('Start', () => {
+            if (this._timer.running)
+                this._timer.pause();
+            else
+                this._timer.start();
+            this._updateTimer();
+        });
+        this._timerResetButton = this._makeTimerButton('Reset', () => {
+            this._timer.reset();
+            this._updateTimer();
+        });
+        this._timerActions.add_child(this._timerStartButton);
+        this._timerActions.add_child(this._timerResetButton);
+        this._timerBox.add_child(this._timerTitle);
+        this._timerBox.add_child(this._timerDisplay);
+        this._timerBox.add_child(this._timerPresets);
+        this._timerBox.add_child(this._timerActions);
+        this._sideBox.add_child(this._timerBox);
+
         this._notificationCard = this._makeCard();
         this._systemCard = this._makeCard();
 
@@ -327,6 +372,10 @@ export class DynamicIsland {
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
             () => this._updateClock());
+        this._connectSignal(this._settings, 'changed::clock-show-seconds',
+            () => this._updateClock());
+        this._connectSignal(this._settings, 'changed::timer-enabled',
+            () => this._updateTimer());
 
         this._mpris = new MprisController(state => {
             this._mediaState = state;
@@ -354,6 +403,7 @@ export class DynamicIsland {
             if (this._destroyed)
                 return GLib.SOURCE_REMOVE;
             this._updateClock();
+            this._timer.tick();
             return GLib.SOURCE_CONTINUE;
         });
     }
@@ -434,6 +484,31 @@ export class DynamicIsland {
         const show = enabled && this._expanded && parts.length > 0;
         this._systemLabel.visible = show && !wide;
         this._setCard(this._systemCard, show && wide, parts[0] ?? '', parts.slice(1).join(' · '));
+    }
+
+    _makeTimerButton(label, callback) {
+        const button = new St.Button({
+            style_class: 'dynamic-island-timer-button',
+            can_focus: true,
+            child: new St.Label({ text: label }),
+        });
+        button.connect('clicked', callback);
+        return button;
+    }
+
+    _updateTimer() {
+        if (!this._timerBox)
+            return;
+
+        const enabled = this._settings.get_boolean('timer-enabled');
+        this._timerBox.visible = enabled && this._expanded;
+        const remaining = this._timer.getRemaining();
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+        this._timerDisplay.text = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+        this._timerStartButton.child.text = this._timer.running ? 'Pause' : 'Start';
+        this._timerResetButton.reactive = remaining !== 0 || this._timer.running;
+        this._timerResetButton.opacity = this._timerResetButton.reactive ? 255 : 140;
     }
 
     _makeMediaButton(glyph, accessibleName, callback) {
@@ -627,6 +702,7 @@ export class DynamicIsland {
         this._updateMedia();
         this._updateNotification();
         this._updateSystemStatus();
+        this._updateTimer();
         this._detailLabel.text = this._expanded
             ? (layout === 'notch'
                 ? 'Notch layout · Expanded view'
@@ -645,6 +721,7 @@ export class DynamicIsland {
             [this._primaryLabel, 13], [this._clockLabel, 12], [this._sideClock, 12],
             [this._detailLabel, 12], [this._mediaTitle, 13], [this._mediaPlayer, 11],
             [this._mediaArtist, 12], [this._notificationLabel, 12], [this._systemLabel, 12],
+            [this._timerDisplay, 22], [this._timerTitle, 11],
             [this._weekdayLabel, 13], [this._dayLabel, 24],
         ];
         for (const card of [this._notificationCard, this._systemCard])
@@ -756,12 +833,15 @@ export class DynamicIsland {
             return;
 
         const use24h = this._settings.get_boolean('use-24h');
+        const showSeconds = this._settings.get_boolean('clock-show-seconds');
         this._clockLabel.text = new Intl.DateTimeFormat(undefined, {
             hour: '2-digit',
             minute: '2-digit',
+            second: showSeconds ? '2-digit' : undefined,
             hour12: !use24h,
         }).format(new Date());
         this._sideClock.text = this._clockLabel.text;
+        this._updateTimer();
     }
 
     destroy() {
@@ -776,6 +856,8 @@ export class DynamicIsland {
             source.disconnect(id);
         this._notificationSignals = [];
 
+        this._timer?.destroy();
+        this._timer = null;
         this._mpris?.destroy();
         this._systemMonitor?.destroy();
         this._systemMonitor = null;
