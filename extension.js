@@ -1,4 +1,4 @@
-import { Extension } from 'resource:///org/gnome/Shell/Extensions/js/extensions/extension.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { DynamicIsland } from './src/island.js';
 
 export default class DynamicIslandExtension extends Extension {
