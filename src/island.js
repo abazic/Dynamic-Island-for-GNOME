@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
@@ -23,6 +24,30 @@ function drawNotch(cr, w, h, flare, radius, [red, green, blue, alpha]) {
     cr.fill();
 }
 
+// Solid transport glyphs, drawn here so the user's icon theme cannot turn
+// them into outlines.
+const triangles = 'M2.5 6.5L11.5 12L2.5 17.5ZM12.5 6.5L21.5 12L12.5 17.5Z';
+const solid = d => `<path d="${d}" stroke-width="1.8" stroke-linejoin="round"/>`;
+const skip10 = arrowTransform => `<g transform="${arrowTransform}">`
+    + '<path d="M18.5 7.5A8.5 8.5 0 1 1 12 4.5" fill="none" stroke-width="2" stroke-linecap="round"/>'
+    + '<path d="M11.5 1.8L15.8 4.5L11.5 7.2Z" stroke-width="1" stroke-linejoin="round"/></g>'
+    + '<path d="M8 11.2L9.6 10.2V16" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<ellipse cx="14" cy="13.1" rx="2" ry="2.9" fill="none" stroke-width="1.6"/>';
+const GLYPHS = {
+    play: solid('M7 5L19.5 12L7 19Z'),
+    pause: '<rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/>',
+    next: solid(triangles),
+    previous: `<g transform="matrix(-1 0 0 1 24 0)">${solid(triangles)}</g>`,
+    seekForward: skip10(''),
+    seekBack: skip10('matrix(-1 0 0 1 24 0)'),
+};
+
+function glyphIcon(name) {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" '
+        + `fill="#ffffff" stroke="#ffffff" stroke-width="0">${GLYPHS[name]}</svg>`;
+    return Gio.BytesIcon.new(new GLib.Bytes(new TextEncoder().encode(svg)));
+}
+
 export class DynamicIsland {
     constructor(settings) {
         this._settings = settings;
@@ -45,6 +70,9 @@ export class DynamicIsland {
     enable() {
         this._button = new St.Widget({
             style_class: 'dynamic-island',
+            // Without a layout manager the child keeps its natural size at the
+            // top-left corner: no centering, no filling.
+            layout_manager: new Clutter.BinLayout(),
             can_focus: true,
             track_hover: true,
             reactive: true,
@@ -111,11 +139,11 @@ export class DynamicIsland {
             style_class: 'dynamic-island-media-controls',
             x_align: Clutter.ActorAlign.CENTER,
         });
-        this._seekBackButton = this._makeMediaButton('media-seek-backward-symbolic', 'Seek back 10 seconds', () => this._mpris?.seekBy(-10 * 1000000));
-        this._previousButton = this._makeMediaButton('media-skip-backward-symbolic', 'Previous track', () => this._mpris?.previous());
-        this._playButton = this._makeMediaButton('media-playback-start-symbolic', 'Play or pause', () => this._mpris?.playPause());
-        this._nextButton = this._makeMediaButton('media-skip-forward-symbolic', 'Next track', () => this._mpris?.next());
-        this._seekForwardButton = this._makeMediaButton('media-seek-forward-symbolic', 'Seek forward 10 seconds', () => this._mpris?.seekBy(10 * 1000000));
+        this._seekBackButton = this._makeMediaButton('seekBack', 'Seek back 10 seconds', () => this._mpris?.seekBy(-10 * 1000000));
+        this._previousButton = this._makeMediaButton('previous', 'Previous track', () => this._mpris?.previous());
+        this._playButton = this._makeMediaButton('play', 'Play or pause', () => this._mpris?.playPause());
+        this._nextButton = this._makeMediaButton('next', 'Next track', () => this._mpris?.next());
+        this._seekForwardButton = this._makeMediaButton('seekForward', 'Seek forward 10 seconds', () => this._mpris?.seekBy(10 * 1000000));
         this._mediaControls.add_child(this._seekBackButton);
         this._mediaControls.add_child(this._previousButton);
         this._mediaControls.add_child(this._playButton);
@@ -307,12 +335,15 @@ export class DynamicIsland {
             && this._settings.get_string('layout') !== 'notch';
     }
 
-    _makeMediaButton(iconName, accessibleName, callback) {
+    _makeMediaButton(glyph, accessibleName, callback) {
         const button = new St.Button({
             style_class: 'dynamic-island-media-button',
             can_focus: true,
             accessible_name: accessibleName,
-            child: new St.Icon({ icon_name: iconName, icon_size: 16 }),
+            child: new St.Icon({
+                gicon: glyphIcon(glyph),
+                icon_size: glyph === 'play' ? 28 : 22,
+            }),
         });
         button.connect('clicked', callback);
         return button;
@@ -354,12 +385,12 @@ export class DynamicIsland {
             ? ` · ${format(elapsed)} / ${format(duration)}`
             : '';
         this._mediaArtist.text = `${state.artist}${progress}`;
-        this._playButton.set_child(new St.Icon({
-            icon_name: state.status === 'Playing'
-                ? 'media-playback-pause-symbolic'
-                : 'media-playback-start-symbolic',
-            icon_size: 16,
-        }));
+        // Swap the image only when the status changes, not on every tick.
+        const glyph = state.status === 'Playing' ? 'pause' : 'play';
+        if (this._playGlyph !== glyph) {
+            this._playGlyph = glyph;
+            this._playButton.child.gicon = glyphIcon(glyph);
+        }
         this._previousButton.visible = state.canGoPrevious;
         this._nextButton.visible = state.canGoNext;
         this._playButton.visible = state.status === 'Playing' ? state.canPause : state.canPlay;
@@ -562,6 +593,7 @@ export class DynamicIsland {
         this._seekBackButton = null;
         this._previousButton = null;
         this._playButton = null;
+        this._playGlyph = null;
         this._nextButton = null;
         this._seekForwardButton = null;
     }
