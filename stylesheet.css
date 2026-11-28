@@ -192,3 +192,24 @@
 .dynamic-island-timer-button:hover {
     background-color: rgba(255, 255, 255, 0.20);
 }
+
+
+.dynamic-island-timer-toggle {
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.10);
+    color: #f5f5f5;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.dynamic-island-timer-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+.dynamic-island-timer-column {
+    min-width: 160px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
