@@ -95,6 +95,8 @@ export class DynamicIsland {
             () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::animations',
             () => this._updateAppearance());
+        this._connectSignal(this._settings, 'changed::always-show',
+            () => this._updateAppearance());
         this._connectSignal(this._settings, 'changed::show-clock',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
@@ -128,7 +130,9 @@ export class DynamicIsland {
 
         const layout = this._settings.get_string('layout');
         const animated = this._settings.get_boolean('animations');
+        const alwaysShow = this._settings.get_boolean('always-show');
 
+        this._button.visible = alwaysShow;
         this._button.remove_style_class_name('dynamic-island-pill');
         this._button.remove_style_class_name('dynamic-island-notch');
         this._button.remove_style_class_name('dynamic-island-expanded');
