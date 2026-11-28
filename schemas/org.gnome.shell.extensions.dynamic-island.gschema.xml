@@ -13,6 +13,16 @@
       <summary>Island size</summary>
       <description>Scale the island from 70% to 150%.</description>
     </key>
+    <key name="theme" type="s">
+      <default>'black'</default>
+      <summary>Island theme</summary>
+      <description>Choose black, custom color, or Liquid Glass.</description>
+    </key>
+    <key name="custom-color" type="s">
+      <default>'#202020'</default>
+      <summary>Custom island color</summary>
+      <description>Background color in six-digit hexadecimal format.</description>
+    </key>
     <key name="always-show" type="b">
       <default>true</default>
       <summary>Always show</summary>
