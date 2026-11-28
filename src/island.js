@@ -420,7 +420,7 @@ export class DynamicIsland {
         if (state?.network)
             parts.push(state.network);
         this._systemLabel.text = parts.join(' · ');
-        const wide = this._isWideNotch();
+        const wide = this._isWideLayout();
         const show = enabled && this._expanded && parts.length > 0;
         this._systemLabel.visible = show && !wide;
         this._setCard(this._systemCard, show && wide, parts[0] ?? '', parts.slice(1).join(' · '));
@@ -455,7 +455,7 @@ export class DynamicIsland {
         this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
         const hasNotification = this._settings.get_boolean('notifications-enabled')
             && Boolean(this._notificationState);
-        const wide = this._isWideNotch();
+        const wide = this._isWideLayout();
         this._detailLabel.visible = this._expanded && !wide && !showMedia && !hasNotification;
         this._trackRow.visible = showMedia && this._expanded;
         this._cover.visible = wide;
