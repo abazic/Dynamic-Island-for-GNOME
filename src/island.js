@@ -480,6 +480,7 @@ export class DynamicIsland {
 
     _updateVisualizerSettings() {
         const height = this._settings.get_int('audio-visualizer-height');
+        this._visualizerBars = Array(this._settings.get_int('audio-visualizer-bars')).fill(0);
         this._miniVisualizer?.set_size(72, height);
         this._trackVisualizer?.set_size(72, height);
         this._visualizer?.updateSettings();
@@ -516,8 +517,8 @@ export class DynamicIsland {
             }
             cr.stroke();
         } else {
-            const gap = model === 'spectrum' ? 1 : 2;
-            const barWidth = Math.max(1, (width - gap * (count - 1)) / count);
+            const gap = Math.min(model === 'spectrum' ? 1 : 2, width / Math.max(1, count * 2));
+            const barWidth = Math.max(0.5, (width - gap * (count - 1)) / count);
             for (let i = 0; i < count; i++) {
                 const value = Math.max(0, Math.min(1, bars[i] ?? 0));
                 const barHeight = Math.max(2, value * height);
