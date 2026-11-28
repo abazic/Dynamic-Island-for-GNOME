@@ -69,6 +69,16 @@
       <summary>Use 24-hour clock</summary>
       <description>Display time using the 24-hour format.</description>
     </key>
+    <key name="clock-show-seconds" type="b">
+      <default>false</default>
+      <summary>Show clock seconds</summary>
+      <description>Include seconds in the island clock.</description>
+    </key>
+    <key name="timer-enabled" type="b">
+      <default>true</default>
+      <summary>Countdown timer</summary>
+      <description>Show countdown timer controls in the expanded island.</description>
+    </key>
     <key name="animations" type="b">
       <default>true</default>
       <summary>Enable animations</summary>
