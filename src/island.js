@@ -367,8 +367,9 @@ export class DynamicIsland {
         const width = this._expanded ? 360 : (layout === 'notch' ? 300 : 220);
         const height = layout === 'notch' ? 42 : 44;
         const x = monitor.x + Math.max(0, Math.round((monitor.width - width * scale) / 2));
-        // Notch sticks to the screen edge; Pill floats below the top panel.
-        const y = monitor.y + (layout === 'notch' ? 0 : Main.panel.height + 6);
+        // Notch sticks to the screen edge; Pill is centered inside the top panel.
+        const pillOffset = Math.max(0, Math.round((Main.panel.height - height * scale) / 2));
+        const y = monitor.y + (layout === 'notch' ? 0 : pillOffset);
 
         const align = this._expanded ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
         this._content.x_align = align;
