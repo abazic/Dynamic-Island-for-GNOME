@@ -508,8 +508,8 @@ export class DynamicIsland {
         const seconds = remaining % 60;
         this._timerDisplay.text = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
         this._timerStartButton.child.text = this._timer.running ? 'Pause' : 'Start';
-        this._timerResetButton.reactive = remaining !== 0 || this._timer.running;
-        this._timerResetButton.opacity = this._timerResetButton.reactive ? 255 : 140;
+        this._timerResetButton.reactive = true;
+        this._timerResetButton.opacity = 255;
     }
 
     _makeMediaButton(glyph, accessibleName, callback) {
@@ -829,6 +829,7 @@ export class DynamicIsland {
         const visible = this._settings.get_boolean('show-clock');
         this._clockLabel.visible = visible;
         this._sideClock.visible = visible;
+        this._updateTimer();
 
         if (!visible)
             return;
@@ -842,7 +843,6 @@ export class DynamicIsland {
             hour12: !use24h,
         }).format(new Date());
         this._sideClock.text = this._clockLabel.text;
-        this._updateTimer();
     }
 
     destroy() {
