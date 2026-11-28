@@ -72,7 +72,7 @@ class AlbumArtView extends St.Widget {
         this._image.height = this.height;
 
         this._image.set_style(
-            \`border-radius: 6px; background-size: cover; background-position: center; background-image: url("\${escapedUrl}");\`
+            `border-radius: 6px; background-size: cover; background-position: center; background-image: url("${escapedUrl}");`
         );
         this._fallback.visible = false;
         this._image.visible = true;
