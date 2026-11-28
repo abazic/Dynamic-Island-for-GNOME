@@ -785,15 +785,9 @@ export class DynamicIsland {
             ? Math.max(560 + extraWidth, neededWidth)
             : 360;
         const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
-        const height = isNotch ? (this._expanded ? 160 : 42) : 44;
+        const height = isNotch ? 42 : 44;
         const scaledWidth = Math.round(width * scale);
-        // Keep the expanded notch tall enough for its two columns at small sizes.
-        const textHeight = this._twoColumns
-            ? Math.max(136, Math.round(100 * scale * fontScale + 48))
-            : isNotch && this._expanded
-                ? Math.max(136, Math.round(100 * scale * fontScale + 48))
-                : 0;
-        const scaledHeight = Math.max(Math.round(height * scale), textHeight);
+        const scaledHeight = Math.round(height * scale);
         const x = monitor.x + Math.max(0, Math.round((monitor.width - scaledWidth) / 2));
         // Notch sticks to the screen edge; Pill is centered inside the top panel.
         const pillOffset = Math.max(0, Math.round((Main.panel.height - height * scale) / 2));
@@ -804,8 +798,9 @@ export class DynamicIsland {
         this._body.y_align = align;
         this._content.y_align = align;
 
-        // -1 lets the expanded pill grow to fit its content.
-        this._button.set_size(scaledWidth, this._expanded && !isNotch ? -1 : scaledHeight);
+        // Let both expanded layouts derive their height from the actual content.
+        // Notch keeps its top-edge anchoring; only its vertical allocation is natural.
+        this._button.set_size(scaledWidth, this._expanded ? -1 : scaledHeight);
         this._button.set_position(x, y);
     }
 
