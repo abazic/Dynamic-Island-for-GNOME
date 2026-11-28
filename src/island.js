@@ -5,7 +5,7 @@ import St from 'gi://St';
 
 import { MprisController } from './mpris.js';
 import { SystemStatusMonitor } from './system-status.js';
-import { AlbumArt } from './album-art.js';
+import { AlbumArtView } from './album-art.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -100,10 +100,9 @@ export class DynamicIsland {
             x_expand: true,
         });
 
-        this._miniCover = new St.Icon({
-            icon_name: 'audio-x-generic-symbolic',
-            icon_size: 28,
-            style_class: 'dynamic-island-mini-cover',
+        this._miniCover = new AlbumArtView({
+            iconSize: 28,
+            styleClass: 'dynamic-island-mini-cover',
             visible: false,
         });
 
@@ -171,10 +170,9 @@ export class DynamicIsland {
             style_class: 'dynamic-island-track',
             x_expand: true,
         });
-        this._cover = new St.Icon({
-            icon_name: 'audio-x-generic-symbolic',
-            icon_size: 56,
-            style_class: 'dynamic-island-cover',
+        this._cover = new AlbumArtView({
+            iconSize: 56,
+            styleClass: 'dynamic-island-cover',
         });
         this._trackText = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -328,10 +326,6 @@ export class DynamicIsland {
         this._connectSignal(this._settings, 'changed::use-24h',
             () => this._updateClock());
 
-        this._albumArt = new AlbumArt(() => {
-            this._coverUrl = null;
-            this._updateMedia();
-        });
         this._mpris = new MprisController(state => {
             this._mediaState = state;
             this._updateMedia();
@@ -480,18 +474,16 @@ export class DynamicIsland {
             this._mediaTitle.text = '';
             this._mediaPlayer.text = '';
             this._mediaArtist.text = '';
-            this._miniCover.icon_name = 'audio-x-generic-symbolic';
-            this._cover.icon_name = 'audio-x-generic-symbolic';
+            this._miniCover.setArt('');
+            this._cover.setArt('');
             this._coverUrl = null;
             return;
         }
         this._mediaTitle.text = state.title;
         if (this._coverUrl !== state.artUrl) {
             this._coverUrl = state.artUrl;
-            const art = this._albumArt?.lookup(state.artUrl);
-            const icon = art ?? new Gio.ThemedIcon({ name: 'audio-x-generic-symbolic' });
-            this._cover.gicon = icon;
-            this._miniCover.gicon = icon;
+            this._cover.setArt(state.artUrl);
+            this._miniCover.setArt(state.artUrl);
         }
         this._mediaPlayer.text = state.identity;
         const elapsed = Math.max(0, Math.floor(state.position / 1000000));
@@ -636,9 +628,8 @@ export class DynamicIsland {
             this._nextButton, this._seekForwardButton])
             button.child.icon_size = px(22);
         this._playButton.child.icon_size = px(28);
-        this._cover.icon_size = px(56);
-        this._miniCover.icon_size = px(28);
-        this._cover.icon_size = px(56);
+        this._cover.set_size(px(56), px(56));
+        this._miniCover.set_size(px(28), px(28));
         // Everything that used to be a fixed CSS pixel value (button size,
         // spacing, padding) is scaled here too. Otherwise, below 100% size
         // the fonts shrink but these stay the same, the left column no longer
@@ -758,8 +749,6 @@ export class DynamicIsland {
         this._notificationSignals = [];
 
         this._mpris?.destroy();
-        this._albumArt?.destroy();
-        this._albumArt = null;
         this._systemMonitor?.destroy();
         this._systemMonitor = null;
         this._mpris = null;
