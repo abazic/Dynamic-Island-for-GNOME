@@ -494,7 +494,9 @@ export class DynamicIsland {
         }
         this._previousButton.visible = state.canGoPrevious;
         this._nextButton.visible = state.canGoNext;
-        this._playButton.visible = state.status === 'Playing' ? state.canPause : state.canPlay;
+        // Keep the transport control visible; some MPRIS proxies briefly report
+        // stale capability flags while playback state is changing.
+        this._playButton.visible = true;
         this._seekBackButton.visible = state.canSeek;
         this._seekForwardButton.visible = state.canSeek;
     }
