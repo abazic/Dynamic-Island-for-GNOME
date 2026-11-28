@@ -55,11 +55,13 @@ function glyphIcon(name) {
 const SIDE_WIDTH = 200;          // right column: date + cards
 const LEFT_MIN_WIDTH = 240;      // left column: five 34px buttons + spacing
 const COLUMN_GAP = 24;
+const TIMER_COLUMN_WIDTH = 160;
 
 export class DynamicIsland {
     constructor(settings) {
         this._settings = settings;
         this._expanded = false;
+        this._timerExpanded = false;
         this._signals = [];
         this._clockSource = 0;
         this._destroyed = false;
@@ -229,6 +231,12 @@ export class DynamicIsland {
         this._dateBox.add_child(this._weekdayLabel);
         this._dateBox.add_child(this._dayLabel);
         this._sideBox.add_child(this._dateBox);
+        this._timerToggleButton = this._makeTimerButton('Timer  ›', () => {
+            this._timerExpanded = !this._timerExpanded;
+            this._updateAppearance();
+        });
+        this._timerToggleButton.add_style_class_name('dynamic-island-timer-toggle');
+        this._sideBox.add_child(this._timerToggleButton);
 
         this._timerBox = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -270,7 +278,7 @@ export class DynamicIsland {
         this._timerBox.add_child(this._timerDisplay);
         this._timerBox.add_child(this._timerPresets);
         this._timerBox.add_child(this._timerActions);
-        this._sideBox.add_child(this._timerBox);
+        this._timerBox.add_style_class_name('dynamic-island-timer-column');
 
         this._notificationCard = this._makeCard();
         this._systemCard = this._makeCard();
@@ -283,6 +291,7 @@ export class DynamicIsland {
         });
         this._body.add_child(this._content);
         this._body.add_child(this._sideBox);
+        this._body.add_child(this._timerBox);
 
         this._background = new St.DrawingArea({ x_expand: true, y_expand: true });
         this._background.connect('repaint', area => this._paintNotch(area));
@@ -502,7 +511,11 @@ export class DynamicIsland {
             return;
 
         const enabled = this._settings.get_boolean('timer-enabled');
-        this._timerBox.visible = enabled && this._expanded;
+        if (!enabled)
+            this._timerExpanded = false;
+        this._timerToggleButton.visible = enabled && this._expanded;
+        this._timerBox.visible = enabled && this._expanded && this._timerExpanded;
+        this._timerToggleButton.child.text = this._timerExpanded ? 'Timer  ‹' : 'Timer  ›';
         const remaining = this._timer.getRemaining();
         const minutes = Math.floor(remaining / 60);
         const seconds = remaining % 60;
@@ -636,6 +649,8 @@ export class DynamicIsland {
             return;
 
         this._expanded = expanded;
+        if (!expanded)
+            this._timerExpanded = false;
         this._updateAppearance();
     }
 
@@ -760,6 +775,7 @@ export class DynamicIsland {
         // aligned to the same edge as the cards below it.
         this._sideBox.set_style(`width: ${px(SIDE_WIDTH * Math.max(1, fontScale))}px; `
             + `spacing: ${px(8)}px;`);
+        this._timerBox.set_style(`width: ${px(TIMER_COLUMN_WIDTH)}px; spacing: ${px(8)}px;`);
         this._dateBox.set_style(`spacing: ${px(8)}px;`);
     }
 
@@ -784,7 +800,10 @@ export class DynamicIsland {
         const expandedWidth = this._twoColumns
             ? Math.max(560 + extraWidth, neededWidth)
             : 360;
-        const width = this._expanded ? expandedWidth : (isNotch ? 300 : 220);
+        const timerExtraWidth = this._expanded && this._timerExpanded
+            && this._settings.get_boolean('timer-enabled')
+            ? TIMER_COLUMN_WIDTH + COLUMN_GAP : 0;
+        const width = this._expanded ? expandedWidth + timerExtraWidth : (isNotch ? 300 : 220);
         const height = isNotch ? 42 : 44;
         const scaledWidth = Math.round(width * scale);
         const scaledHeight = Math.round(height * scale);
