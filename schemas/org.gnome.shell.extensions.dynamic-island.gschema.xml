@@ -45,6 +45,16 @@
       <description>Show live audio spectrum bars while MPRIS media is playing; requires CAVA.</description>
     </key>
 
+    <key name="audio-visualizer-color-mode" type="s">
+      <default>'auto'</default>
+      <summary>CAVA visualizer color mode</summary>
+      <description>Choose audio-reactive, application, or custom visualizer color.</description>
+    </key>
+    <key name="audio-visualizer-custom-color" type="s">
+      <default>'#7AE0B8'</default>
+      <summary>CAVA custom visualizer color</summary>
+      <description>Custom visualizer color in six-digit hexadecimal format.</description>
+    </key>
     <key name="audio-visualizer-model" type="s">
       <default>'bars'</default>
       <summary>CAVA visualizer model</summary>
