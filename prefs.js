@@ -160,6 +160,13 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         settings.bind('media-enabled', mediaRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         featuresGroup.add(mediaRow);
+
+        const notificationsRow = new Adw.SwitchRow({
+            title: 'Notification previews',
+            subtitle: 'Show the latest GNOME notification when the island is expanded.',
+        });
+        settings.bind('notifications-enabled', notificationsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        featuresGroup.add(notificationsRow);
         page.add(featuresGroup);
 
         window.add(page);
