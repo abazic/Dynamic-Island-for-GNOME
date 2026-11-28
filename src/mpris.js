@@ -165,17 +165,12 @@ export class MprisController {
     }
 
     playPause() {
-        const state = this.getState();
-        if (!state)
+        if (!this._active || !this._players.has(this._active))
             return false;
-        // Use Play/Pause separately so the command matches the advertised
-        // capability instead of assuming every player implements PlayPause.
-        // Do not gate transport commands on cached capability properties.
-        // Some sandboxed MPRIS proxies (including xdg-dbus-proxy) can expose
-        // stale CanPlay/CanPause values even while the player accepts commands.
-        if (state.status === 'Playing')
-            return this._call('Pause');
-        return this._call('Play');
+        // MPRIS defines PlayPause specifically for toggle controls. Calling it
+        // directly avoids choosing Play/Pause from a potentially stale cached
+        // PlaybackStatus property.
+        return this._call('PlayPause');
     }
 
     next() {
