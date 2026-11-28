@@ -239,28 +239,28 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         cavaGroup.add(colorModeRow);
 
-        const colorRow = new Adw.EntryRow({
+        const visualizerColorRow = new Adw.EntryRow({
             title: 'Custom visualizer color (HEX)',
             text: settings.get_string('audio-visualizer-custom-color'),
         });
-        colorRow.add_prefix(new Gtk.Image({
+        visualizerColorRow.add_prefix(new Gtk.Image({
             icon_name: 'color-select-symbolic',
             valign: Gtk.Align.CENTER,
         }));
-        colorRow.connect('changed', () => {
-            const value = colorRow.text.trim();
+        visualizerColorRow.connect('changed', () => {
+            const value = visualizerColorRow.text.trim();
             if (/^#[0-9a-fA-F]{6}$/.test(value))
                 settings.set_string('audio-visualizer-custom-color', value);
         });
         settings.connect('changed::audio-visualizer-custom-color', () => {
-            if (colorRow.text !== settings.get_string('audio-visualizer-custom-color'))
-                colorRow.text = settings.get_string('audio-visualizer-custom-color');
+            if (visualizerColorRow.text !== settings.get_string('audio-visualizer-custom-color'))
+                visualizerColorRow.text = settings.get_string('audio-visualizer-custom-color');
         });
-        colorRow.visible = colorModeRow.selected === 2;
+        visualizerColorRow.visible = colorModeRow.selected === 2;
         colorModeRow.connect('notify::selected', () => {
-            colorRow.visible = colorModeRow.selected === 2;
+            visualizerColorRow.visible = colorModeRow.selected === 2;
         });
-        cavaGroup.add(colorRow);
+        cavaGroup.add(visualizerColorRow);
 
         const modelValues = ['bars', 'mirrored', 'wave', 'spectrum'];
         const modelLabels = ['Bars', 'Mirrored', 'Wave', 'Spectrum'];
