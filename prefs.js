@@ -169,12 +169,26 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
         settings.bind('use-24h', formatRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         clockGroup.add(formatRow);
+
+        const secondsRow = new Adw.SwitchRow({
+            title: 'Show seconds',
+            subtitle: 'Include seconds in the compact and expanded clock.',
+        });
+        settings.bind('clock-show-seconds', secondsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        clockGroup.add(secondsRow);
         page.add(clockGroup);
 
         const featuresGroup = new Adw.PreferencesGroup({
             title: 'Features',
             description: 'Choose which activity integrations are shown in the island.',
         });
+
+        const timerRow = new Adw.SwitchRow({
+            title: 'Countdown timer',
+            subtitle: 'Show quick countdown presets in the expanded island.',
+        });
+        settings.bind('timer-enabled', timerRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        featuresGroup.add(timerRow);
 
         const mediaRow = new Adw.SwitchRow({
             title: 'Media controls',
