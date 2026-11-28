@@ -23,6 +23,11 @@
       <summary>Custom island color</summary>
       <description>Background color in six-digit hexadecimal format.</description>
     </key>
+    <key name="system-status-enabled" type="b">
+      <default>true</default>
+      <summary>System status</summary>
+      <description>Show battery and network state in the expanded island.</description>
+    </key>
     <key name="notifications-enabled" type="b">
       <default>true</default>
       <summary>Notification previews</summary>
