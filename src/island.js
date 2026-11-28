@@ -77,10 +77,12 @@ export class DynamicIsland {
         this._timer.setDuration(300);
         this._visualizer = new CavaVisualizer(bars => {
             this._visualizerBars = bars;
+            this._updateVisualizerColor();
             this._miniVisualizer?.queue_repaint();
             this._trackVisualizer?.queue_repaint();
         }, settings);
         this._visualizerBars = Array(settings.get_int('audio-visualizer-bars')).fill(0);
+        this._visualizerColor = [0.48, 0.88, 0.72];
     }
 
     _connectSignal(object, signal, callback) {
@@ -399,7 +401,8 @@ export class DynamicIsland {
             () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::audio-visualizer-enabled',
             () => this._updateMedia());
-        for (const key of ['audio-visualizer-model', 'audio-visualizer-bars',
+        for (const key of ['audio-visualizer-color-mode', 'audio-visualizer-custom-color',
+            'audio-visualizer-model', 'audio-visualizer-bars',
             'audio-visualizer-sensitivity', 'audio-visualizer-framerate',
             'audio-visualizer-smoothing', 'audio-visualizer-height']) {
             this._connectSignal(this._settings, `changed::${key}`,
@@ -478,7 +481,57 @@ export class DynamicIsland {
         return button;
     }
 
+    _updateVisualizerColor() {
+        const mode = this._settings.get_string('audio-visualizer-color-mode');
+        if (mode === 'custom') {
+            const hex = this._settings.get_string('audio-visualizer-custom-color');
+            this._visualizerColor = this._hexToRgb(hex, [0.48, 0.88, 0.72]);
+        } else if (mode === 'application') {
+            const identity = String(this._mediaState?.identity ?? '').toLowerCase();
+            const appColors = [
+                [/spotube|spotify/, [0.12, 0.78, 0.36]],
+                [/firefox/, [1.0, 0.38, 0.12]],
+                [/chrome|chromium|google/, [0.26, 0.65, 0.38]],
+                [/vlc/, [1.0, 0.48, 0.08]],
+                [/mpv/, [0.30, 0.62, 0.95]],
+                [/rhythmbox/, [0.92, 0.48, 0.18]],
+                [/brave/, [0.95, 0.34, 0.18]],
+                [/youtube/, [1.0, 0.12, 0.12]],
+            ];
+            this._visualizerColor = appColors.find(([pattern]) => pattern.test(identity))?.[1]
+                ?? [0.48, 0.68, 0.96];
+        } else {
+            const energy = (this._visualizerBars ?? []).reduce((sum, value) => sum + value, 0)
+                / Math.max(1, this._visualizerBars?.length ?? 0);
+            const hue = (0.32 + energy * 0.55) % 1;
+            this._visualizerColor = this._hsvToRgb(hue, 0.72, 0.95);
+        }
+    }
+
+    _hexToRgb(hex, fallback) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex))
+            return fallback;
+        return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+    }
+
+    _hsvToRgb(h, s, v) {
+        const index = Math.floor(h * 6);
+        const fraction = h * 6 - index;
+        const p = v * (1 - s);
+        const q = v * (1 - fraction * s);
+        const t = v * (1 - (1 - fraction) * s);
+        switch (index % 6) {
+        case 0: return [v, t, p];
+        case 1: return [q, v, p];
+        case 2: return [p, v, t];
+        case 3: return [p, q, v];
+        case 4: return [t, p, v];
+        default: return [v, p, q];
+        }
+    }
+
     _updateVisualizerSettings() {
+        this._updateVisualizerColor();
         const height = this._settings.get_int('audio-visualizer-height');
         this._visualizerBars = Array(this._settings.get_int('audio-visualizer-bars')).fill(0);
         this._miniVisualizer?.set_size(72, height);
@@ -506,7 +559,8 @@ export class DynamicIsland {
         const bars = this._visualizerBars ?? [];
         const count = bars.length;
         const model = this._settings.get_string('audio-visualizer-model');
-        cr.setSourceRGBA(0.48, 0.88, 0.72, 0.95);
+        const [red, green, blue] = this._visualizerColor ?? [0.48, 0.88, 0.72];
+        cr.setSourceRGBA(red, green, blue, 0.95);
         if (model === 'wave') {
             cr.setLineWidth(2);
             cr.setLineCap(1);
@@ -700,6 +754,7 @@ export class DynamicIsland {
             return;
         }
         this._mediaTitle.text = state.title;
+        this._updateVisualizerColor();
         const artworkUrl = this._getMediaArtwork(state);
         if (this._coverUrl !== artworkUrl) {
             this._coverUrl = artworkUrl;
