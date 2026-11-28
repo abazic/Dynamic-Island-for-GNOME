@@ -23,6 +23,8 @@ class AlbumArtView extends St.Widget {
         this._image = new St.Widget({
             x_expand: true,
             y_expand: true,
+            x_align: Clutter.ActorAlign.FILL,
+            y_align: Clutter.ActorAlign.FILL,
             visible: false,
         });
         this.add_child(this._fallback);
@@ -56,8 +58,16 @@ class AlbumArtView extends St.Widget {
 
         const escapedUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
             .replace(/[\r\n]/g, '');
+        // Match Dynamic Music Pill: give the image layer an explicit
+        // allocation as well as FILL alignment. BinLayout does not reliably
+        // size an otherwise empty St.Widget from expand flags alone.
+        if (this.width > 0)
+            this._image.width = this.width;
+        if (this.height > 0)
+            this._image.height = this.height;
+
         this._image.set_style(
-            `background-image: url("${escapedUrl}"); background-size: cover; background-position: center; border-radius: 6px;`
+            `border-radius: 6px; background-size: cover; background-position: center; background-image: url("${escapedUrl}");`
         );
         this._fallback.visible = false;
         this._image.visible = true;
