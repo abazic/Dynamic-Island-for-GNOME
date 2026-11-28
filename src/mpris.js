@@ -170,9 +170,12 @@ export class MprisController {
             return false;
         // Use Play/Pause separately so the command matches the advertised
         // capability instead of assuming every player implements PlayPause.
+        // Do not gate transport commands on cached capability properties.
+        // Some sandboxed MPRIS proxies (including xdg-dbus-proxy) can expose
+        // stale CanPlay/CanPause values even while the player accepts commands.
         if (state.status === 'Playing')
-            return this._call('Pause', null, 'CanPause');
-        return this._call('Play', null, 'CanPlay');
+            return this._call('Pause');
+        return this._call('Play');
     }
 
     next() {
