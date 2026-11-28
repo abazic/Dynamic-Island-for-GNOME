@@ -23,6 +23,11 @@
       <summary>Custom island color</summary>
       <description>Background color in six-digit hexadecimal format.</description>
     </key>
+    <key name="notifications-enabled" type="b">
+      <default>true</default>
+      <summary>Notification previews</summary>
+      <description>Show recent GNOME notifications in the expanded island.</description>
+    </key>
     <key name="media-enabled" type="b">
       <default>true</default>
       <summary>Media controls</summary>
