@@ -177,7 +177,7 @@ Avoid a single giant file or a monolithic actor that handles every provider.
 
 - **Environment reported by user:** GNOME Shell 51.1 on Wayland.
 - **Manually verified by user:** Preferences theme selection and Black, Custom color, and Liquid Glass appearance options.
-- **Implemented but not yet runtime-verified:** MPRIS player discovery, transport controls and relative seeking, notification previews, UPower battery state, and NetworkManager connectivity.
+- **Implemented but not yet runtime-verified:** MPRIS player discovery, capability-aware Play/Pause/Next/Previous controls, relative seeking, notification previews, UPower battery state, and NetworkManager connectivity.
 - **Automated checks:** Not run in this implementation update.
 - **Not yet verified:** X11, other GNOME Shell versions, album artwork, volume/brightness OSD activity, and multi-monitor behavior.
 
