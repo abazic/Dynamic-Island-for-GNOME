@@ -66,6 +66,13 @@ export class DynamicIsland {
         this._button.set_child(this._content);
 
         this._button.connect('clicked', () => this._toggleExpanded());
+        this._button.connect('key-press-event', (_actor, event) => {
+            if (event.get_key_symbol() === Clutter.KEY_Escape && this._expanded) {
+                this._setExpanded(false);
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
         this._button.connect('enter-event', () => {
             if (this._settings.get_boolean('expand-on-hover'))
                 this._setExpanded(true);
