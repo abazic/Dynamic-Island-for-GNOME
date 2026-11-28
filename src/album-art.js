@@ -54,6 +54,7 @@ export class AlbumArt {
                             this._pending.delete(url);
                             this._onReady();
                         } catch (e) {
+                            this._pending.delete(url);
                             console.warn(`Dynamic Island: cannot save cover: ${e.message}`);
                         }
                     });
