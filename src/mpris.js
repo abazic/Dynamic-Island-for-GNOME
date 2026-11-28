@@ -1,0 +1,192 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+
+const BUS_NAME = 'org.freedesktop.DBus';
+const BUS_PATH = '/org/freedesktop/DBus';
+const BUS_IFACE = 'org.freedesktop.DBus';
+const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
+const ROOT_IFACE = 'org.mpris.MediaPlayer2';
+
+export class MprisController {
+    constructor(onChanged) {
+        this._onChanged = onChanged;
+        this._players = new Map();
+        this._active = null;
+        this._signals = [];
+        this._bus = Gio.DBus.session;
+    }
+
+    start() {
+        this._nameOwnerId = this._bus.signal_subscribe(
+            BUS_NAME, BUS_IFACE, 'NameOwnerChanged', BUS_PATH, null,
+            Gio.DBusSignalFlags.NONE,
+            (_c, _s, _p, _i, _sig, params) => {
+                const [name, oldOwner, newOwner] = params.deep_unpack();
+                if (!name.startsWith('org.mpris.MediaPlayer2.'))
+                    return;
+                if (oldOwner && !newOwner)
+                    this._removePlayer(name);
+                if (newOwner)
+                    this._addPlayer(name);
+                this._chooseActive();
+            }
+        );
+        this._bus.call(
+            BUS_NAME, BUS_PATH, BUS_IFACE, 'ListNames', null,
+            new GLib.VariantType('(as)'), Gio.DBusCallFlags.NONE, -1, null,
+            (connection, result) => {
+                try {
+                    const names = connection.call_finish(result).deep_unpack()[0];
+                    for (const name of names) {
+                        if (name.startsWith('org.mpris.MediaPlayer2.'))
+                            this._addPlayer(name);
+                    }
+                    this._chooseActive();
+                } catch (e) {
+                    console.warn(`Dynamic Island: cannot enumerate MPRIS players: ${e.message}`);
+                }
+            }
+        );
+    }
+
+    _addPlayer(name) {
+        if (this._players.has(name))
+            return;
+        try {
+            const proxy = Gio.DBusProxy.new_sync(
+                this._bus, Gio.DBusProxyFlags.NONE, null,
+                name, '/org/mpris/MediaPlayer2', PLAYER_IFACE, null
+            );
+            const root = Gio.DBusProxy.new_sync(
+                this._bus, Gio.DBusProxyFlags.NONE, null,
+                name, '/org/mpris/MediaPlayer2', ROOT_IFACE, null
+            );
+            const id = proxy.connect('g-properties-changed', () => {
+                this._chooseActive();
+                this._onChanged(this.getState());
+            });
+            this._players.set(name, { proxy, root, id });
+        } catch (e) {
+            console.warn(`Dynamic Island: cannot connect to ${name}: ${e.message}`);
+        }
+    }
+
+    _removePlayer(name) {
+        const player = this._players.get(name);
+        if (!player)
+            return;
+        player.proxy.disconnect(player.id);
+        this._players.delete(name);
+        if (this._active === name)
+            this._active = null;
+        this._onChanged(this.getState());
+    }
+
+    _unpack(player, key, fallback = null) {
+        try {
+            return player.proxy.get_cached_property(key)?.deep_unpack() ?? fallback;
+        } catch {
+            return fallback;
+        }
+    }
+
+    _chooseActive() {
+        const entries = [...this._players.entries()];
+        const playing = entries.find(([, p]) => this._unpack(p, 'PlaybackStatus') === 'Playing');
+        const paused = entries.find(([, p]) => this._unpack(p, 'PlaybackStatus') === 'Paused');
+        const next = (playing ?? paused ?? entries[0])?.[0] ?? null;
+        if (next !== this._active) {
+            this._active = next;
+            this._onChanged(this.getState());
+        }
+    }
+
+    getState() {
+        if (!this._active)
+            return null;
+        const player = this._players.get(this._active);
+        if (!player)
+            return null;
+        const metadata = this._unpack(player, 'Metadata', {}) ?? {};
+        const unpack = value => value?.deep_unpack?.() ?? value;
+        const artists = unpack(metadata['xesam:artist']) ?? [];
+        return {
+            busName: this._active,
+            identity: this._unpack(player, 'Identity', this._active.split('.').pop()),
+            title: unpack(metadata['xesam:title']) ?? 'Unknown track',
+            artist: Array.isArray(artists) ? artists.join(', ') : String(artists),
+            album: unpack(metadata['xesam:album']) ?? '',
+            artUrl: unpack(metadata['mpris:artUrl']) ?? '',
+            length: Number(unpack(metadata['mpris:length']) ?? 0),
+            status: this._unpack(player, 'PlaybackStatus', 'Stopped'),
+            position: Number(this._unpack(player, 'Position', 0)),
+            canPlay: this._unpack(player, 'CanPlay', false),
+            canPause: this._unpack(player, 'CanPause', false),
+            canGoNext: this._unpack(player, 'CanGoNext', false),
+            canGoPrevious: this._unpack(player, 'CanGoPrevious', false),
+            canSeek: this._unpack(player, 'CanSeek', false),
+        };
+    }
+
+    _call(method, parameters = null) {
+        if (!this._active)
+            return;
+        const player = this._players.get(this._active);
+        if (!player)
+            return;
+        player.proxy.call(
+            method, parameters, Gio.DBusCallFlags.NONE, -1, null,
+            (proxy, result) => {
+                try {
+                    proxy.call_finish(result);
+                } catch (e) {
+                    console.warn(`Dynamic Island: MPRIS ${method} failed: ${e.message}`);
+                }
+            }
+        );
+    }
+
+    playPause() {
+        this._call('PlayPause');
+    }
+
+    next() {
+        this._call('Next');
+    }
+
+    previous() {
+        this._call('Previous');
+    }
+
+    seek(positionUsec) {
+        if (!this._active)
+            return;
+        const player = this._players.get(this._active);
+        const state = this.getState();
+        if (!player || !state?.canSeek)
+            return;
+        player.proxy.call(
+            'SetPosition',
+            new GLib.Variant('(ox)', ['/org/mpris/MediaPlayer2', positionUsec]),
+            Gio.DBusCallFlags.NONE, -1, null,
+            (proxy, result) => {
+                try {
+                    proxy.call_finish(result);
+                } catch (e) {
+                    console.warn(`Dynamic Island: MPRIS seek failed: ${e.message}`);
+                }
+            }
+        );
+    }
+
+    destroy() {
+        if (this._nameOwnerId) {
+            this._bus.signal_unsubscribe(this._nameOwnerId);
+            this._nameOwnerId = 0;
+        }
+        for (const player of this._players.values())
+            player.proxy.disconnect(player.id);
+        this._players.clear();
+        this._active = null;
+    }
+}
