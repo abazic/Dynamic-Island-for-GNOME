@@ -335,7 +335,9 @@ export class DynamicIsland {
             this._button.add_style_class_name('dynamic-island-theme-black');
         }
 
-        this._detailLabel.visible = this._expanded && !this._mediaState && !this._notificationState;
+        const hasMedia = this._settings.get_boolean('media-enabled') && Boolean(this._mediaState);
+        const hasNotification = this._settings.get_boolean('notifications-enabled') && Boolean(this._notificationState);
+        this._detailLabel.visible = this._expanded && !hasMedia && !hasNotification;
         this._updateMedia();
         this._updateNotification();
         this._updateSystemStatus();
