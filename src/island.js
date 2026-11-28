@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import { MprisController } from './mpris.js';
+import { SystemStatusMonitor } from './system-status.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -15,6 +16,7 @@ export class DynamicIsland {
         this._destroyed = false;
         this._mediaState = null;
         this._notificationState = null;
+        this._systemState = null;
         this._notificationSignals = [];
         this._mediaProgressSource = 0;
     }
@@ -101,6 +103,12 @@ export class DynamicIsland {
             x_expand: true,
         });
         this._content.add_child(this._notificationLabel);
+        this._systemLabel = new St.Label({
+            text: '',
+            style_class: 'dynamic-island-details',
+            x_expand: true,
+        });
+        this._content.add_child(this._systemLabel);
         this._content.add_child(this._mediaControls);
         this._button.set_child(this._content);
 
@@ -147,6 +155,8 @@ export class DynamicIsland {
             () => this._updateMedia());
         this._connectSignal(this._settings, 'changed::notifications-enabled',
             () => this._updateNotification());
+        this._connectSignal(this._settings, 'changed::system-status-enabled',
+            () => this._updateSystemStatus());
         this._connectSignal(this._settings, 'changed::show-clock',
             () => this._updateClock());
         this._connectSignal(this._settings, 'changed::use-24h',
@@ -157,11 +167,17 @@ export class DynamicIsland {
             this._updateMedia();
         });
         this._mpris.start();
+        this._systemMonitor = new SystemStatusMonitor(state => {
+            this._systemState = state;
+            this._updateSystemStatus();
+        });
+        this._systemMonitor.start();
 
         this._updateAppearance();
         this._updateClock();
         this._updateMedia();
         this._updateNotification();
+        this._updateSystemStatus();
         this._mediaProgressSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             if (this._destroyed)
                 return GLib.SOURCE_REMOVE;
@@ -198,6 +214,24 @@ export class DynamicIsland {
         this._notificationLabel.text = notification
             ? `${notification.title}${notification.body ? ': ' + notification.body : ''}`
             : '';
+    }
+
+    _updateSystemStatus() {
+        if (!this._systemLabel)
+            return;
+        const enabled = this._settings.get_boolean('system-status-enabled');
+        const state = this._systemState;
+        const parts = [];
+        if (state?.battery) {
+            const battery = state.battery;
+            const suffix = battery.state === 1 ? ' charging'
+                : battery.state === 4 ? ' full' : '';
+            parts.push(`Battery ${battery.percentage}%${suffix}`);
+        }
+        if (state?.network)
+            parts.push(state.network);
+        this._systemLabel.text = parts.join(' · ');
+        this._systemLabel.visible = enabled && this._expanded && parts.length > 0;
     }
 
     _makeMediaButton(iconName, accessibleName, callback) {
@@ -304,6 +338,7 @@ export class DynamicIsland {
         this._detailLabel.visible = this._expanded && !this._mediaState && !this._notificationState;
         this._updateMedia();
         this._updateNotification();
+        this._updateSystemStatus();
         this._detailLabel.text = this._expanded
             ? (layout === 'notch'
                 ? 'Notch layout · Expanded view'
@@ -361,6 +396,8 @@ export class DynamicIsland {
         this._notificationSignals = [];
 
         this._mpris?.destroy();
+        this._systemMonitor?.destroy();
+        this._systemMonitor = null;
         this._mpris = null;
 
         if (this._clockSource) {
@@ -386,6 +423,7 @@ export class DynamicIsland {
         this._mediaTitle = null;
         this._mediaArtist = null;
         this._notificationLabel = null;
+        this._systemLabel = null;
         this._mediaControls = null;
         this._previousButton = null;
         this._playButton = null;
