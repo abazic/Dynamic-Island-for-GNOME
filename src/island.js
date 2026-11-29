@@ -1004,10 +1004,16 @@ export class DynamicIsland {
         this._body.y_align = align;
         this._content.y_align = align;
 
-        // Measure the expanded content at its target width so height can animate
-        // together with width and position instead of snapping after expansion.
+        // Measure the body itself at the width it will actually receive.
+        // Measuring the outer BinLayout actor can return its current allocated
+        // height, which is still the compact height during an expand transition.
+        // Include the expanded Pill's vertical CSS padding separately.
+        const buttonHorizontalPadding = isNotch ? 0 : 32;
+        const buttonVerticalPadding = isNotch ? 0 : 20;
+        const bodyWidth = Math.max(1, scaledWidth - buttonHorizontalPadding);
+        const expandedBodyHeight = this._body.get_preferred_height(bodyWidth)[1];
         const targetHeight = this._expanded
-            ? Math.ceil(this._button.get_preferred_height(scaledWidth)[1])
+            ? Math.ceil(expandedBodyHeight + buttonVerticalPadding)
             : scaledHeight;
         const canAnimate = this._hasPositioned
             && this._settings.get_boolean('animations');
