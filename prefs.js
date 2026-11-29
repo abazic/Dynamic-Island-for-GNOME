@@ -119,8 +119,8 @@ export default class DynamicIslandPreferences extends ExtensionPreferences {
         });
 
         const alwaysShowRow = new Adw.SwitchRow({
-            title: 'Always show',
-            subtitle: 'Keep the Pill or Notch visible. Turn this off to hide it.',
+            title: 'Always active',
+            subtitle: 'When off, the island appears only while music is playing or a timer is running.',
         });
         settings.bind('always-show', alwaysShowRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         visibilityGroup.add(alwaysShowRow);

@@ -108,8 +108,8 @@
     </key>
     <key name="always-show" type="b">
       <default>true</default>
-      <summary>Always show</summary>
-      <description>Keep the Dynamic Island visible on the desktop.</description>
+      <summary>Always active</summary>
+      <description>Keep the island visible. When off, show it only while music is playing or a timer is running.</description>
     </key>
     <key name="expand-on-hover" type="b">
       <default>true</default>

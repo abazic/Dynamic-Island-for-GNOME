@@ -9,7 +9,8 @@ A lightweight, native-feeling Dynamic Island for GNOME Shell. The project aims t
 - GNOME Shell extension skeleton with Preferences and GSettings.
 - Pill and Notch layout selection, island size (70%–150%), and font size (80%–150%), both in 5% steps.
 - Appearance themes: **Black** (default), **Custom color** (six-digit HEX), and **Liquid Glass**.
-- Always show, expand on hover, animations preference, and clock visibility / 12- or 24-hour format with optional seconds.
+- **Always active** (on by default): when off, the island is hidden until music is playing or a countdown is running, and it stays while expanded. Paused media, paused timers, and notifications do not bring it up. A running countdown is shown in the compact view when no music is playing. Not yet runtime-verified.
+- Expand on hover, animations preference, and clock visibility / 12- or 24-hour format with optional seconds.
 - Expanded countdown timer with 1, 5, 10, and 15-minute presets, Start/Pause, Reset, and completion notification.
 - Compact view: one line with the track title (or "Dynamic Island") and the clock.
 - Media (MPRIS): title, artist, album artwork, elapsed / total time, previous, play/pause, next, and ±10 second seek, using solid built-in icons.

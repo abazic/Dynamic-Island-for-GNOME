@@ -74,7 +74,11 @@ export class DynamicIsland {
         this._systemState = null;
         this._notificationSignals = [];
         this._mediaProgressSource = 0;
-        this._timer = new CountdownTimer(() => this._updateTimer(), () => Main.notify('Timer finished', 'Your countdown is complete.'));
+        this._timer = new CountdownTimer(() => {
+            this._updateTimer();
+            // The compact label shows a running countdown.
+            this._updateMedia();
+        }, () => Main.notify('Timer finished', 'Your countdown is complete.'));
         this._timer.setDuration(300);
         this._visualizer = new CavaVisualizer(bars => {
             this._visualizerBars = bars;
@@ -698,6 +702,19 @@ export class DynamicIsland {
         this._timerStartButton.child.text = this._timer.running ? 'Pause' : 'Start';
         this._timerResetButton.reactive = true;
         this._timerResetButton.opacity = 255;
+        this._updateVisibility();
+    }
+
+    // With "Always active" off, the island exists only while music is playing
+    // or the countdown is running. It never disappears while expanded, so
+    // pausing from the island does not pull it away from under the pointer.
+    _updateVisibility() {
+        const playing = this._settings.get_boolean('media-enabled')
+            && this._mediaState?.status === 'Playing';
+        const counting = this._settings.get_boolean('timer-enabled')
+            && Boolean(this._timer?.running);
+        this._button.visible = this._settings.get_boolean('always-show')
+            || this._expanded || playing || counting;
     }
 
     _makeMediaButton(glyph, accessibleName, callback) {
@@ -751,13 +768,23 @@ export class DynamicIsland {
         this._trackVisualizer.visible = visualizerActive && this._expanded && this._isWideLayout();
         // Compact mode has room for one line only, so the track title
         // replaces the header text and the other rows stay hidden.
-        this._miniCover.visible = showMedia && !this._expanded;
+        // A running countdown takes the compact view unless music is playing.
+        const compactTimer = !this._expanded && this._timer?.running
+            && this._settings.get_boolean('timer-enabled')
+            && !(showMedia && state.status === 'Playing');
+        this._miniCover.visible = showMedia && !this._expanded && !compactTimer;
         this._mediaTitle.visible = showMedia && this._expanded;
         this._mediaArtist.visible = showMedia && this._expanded;
         this._mediaControls.visible = showMedia && this._expanded;
         const showPlaceholder = !showMedia && !this._settings.get_boolean('hide-placeholder-text');
-        this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
-        this._primaryLabel.visible = showMedia || showPlaceholder;
+        if (compactTimer) {
+            const left = this._timer.getRemaining();
+            this._primaryLabel.text = `Timer ${String(Math.floor(left / 60)).padStart(2, '0')}:`
+                + String(left % 60).padStart(2, '0');
+        } else {
+            this._primaryLabel.text = showMedia && !this._expanded ? state.title : 'Dynamic Island';
+        }
+        this._primaryLabel.visible = compactTimer || showMedia || showPlaceholder;
         const hasNotification = this._settings.get_boolean('notifications-enabled')
             && Boolean(this._notificationState);
         const wide = this._isWideLayout();
@@ -766,6 +793,7 @@ export class DynamicIsland {
         this._cover.visible = showMedia && wide;
         this._mediaPlayer.visible = showMedia && this._expanded && !wide;
         this._updateColumns(wide, showMedia);
+        this._updateVisibility();
         if (!showMedia) {
             this._mediaTitle.text = '';
             this._mediaPlayer.text = '';
@@ -841,11 +869,9 @@ export class DynamicIsland {
 
         const layout = this._settings.get_string('layout');
         const animated = this._settings.get_boolean('animations');
-        const alwaysShow = this._settings.get_boolean('always-show');
         const theme = this._settings.get_string('theme');
         const customColor = this._settings.get_string('custom-color');
 
-        this._button.visible = alwaysShow;
         this._button.remove_style_class_name('dynamic-island-pill');
         this._button.remove_style_class_name('dynamic-island-notch');
         this._button.remove_style_class_name('dynamic-island-expanded');
