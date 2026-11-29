@@ -65,6 +65,7 @@ export class DynamicIsland {
         this._openPreferences = openPreferences;
         this._expanded = false;
         this._timerExpanded = false;
+        this._hasPositioned = false;
         this._signals = [];
         this._clockSource = 0;
         this._destroyed = false;
@@ -1003,10 +1004,31 @@ export class DynamicIsland {
         this._body.y_align = align;
         this._content.y_align = align;
 
-        // Let both expanded layouts derive their height from the actual content.
-        // Notch keeps its top-edge anchoring; only its vertical allocation is natural.
-        this._button.set_size(scaledWidth, this._expanded ? -1 : scaledHeight);
-        this._button.set_position(x, y);
+        // Measure the expanded content at its target width so height can animate
+        // together with width and position instead of snapping after expansion.
+        const targetHeight = this._expanded
+            ? Math.ceil(this._button.get_preferred_height(scaledWidth)[1])
+            : scaledHeight;
+        const canAnimate = this._hasPositioned
+            && this._settings.get_boolean('animations');
+
+        if (canAnimate) {
+            // Ease the actual actor geometry with a soft cubic curve. Clutter
+            // automatically replaces an in-flight transition when the pointer
+            // reverses direction, keeping expand/collapse responsive.
+            this._button.ease({
+                x,
+                y,
+                width: scaledWidth,
+                height: targetHeight,
+                duration: 320,
+                mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            });
+        } else {
+            this._button.set_size(scaledWidth, targetHeight);
+            this._button.set_position(x, y);
+        }
+        this._hasPositioned = true;
     }
 
     _paintNotch(area) {
